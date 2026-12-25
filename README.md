@@ -20,9 +20,11 @@ The first player in is the host. Host controls are on their phone.
 
 The game needs a running Node server, so static hosts such as Netlify will not work. `render.yaml` holds the whole setup.
 
-1. In Render, choose New, Blueprint, connect GitHub, and pick this repo.
-2. Press Apply. When it is live, open `https://<your-app>.onrender.com/tv` on the TV.
-3. Every push to `main` runs the tests and redeploys. A redeploy closes open rooms, so do not push mid-game.
+Live at https://foghorn.onrender.com (TV screen: https://foghorn.onrender.com/tv).
+
+To release an update: push to `main`, then in the Render dashboard open **foghorn** and choose Manual Deploy, Deploy latest commit. A deploy closes open rooms, so do not do it mid-game.
+
+To make every push deploy by itself, install the Render app on GitHub for this repo and reconnect the service to it.
 
 A free server sleeps after 15 quiet minutes and takes up to a minute to wake. It stays awake while people are playing.
 
