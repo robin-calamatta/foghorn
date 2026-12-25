@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1F2B">
+<title>Foghorn</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Foghorn">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/play.css">
+</head>
+<body>
+<div id="lost" hidden>Reconnecting…</div>
+<section id="home" hidden>
+  <h1>FOGHORN</h1>
+  <canvas id="fleet" width="720" height="260" aria-hidden="true"></canvas>
+  <p class="tag">The word game for your TV and everyone's phones.</p>
+  <div id="nearby"></div>
+  <form id="codeform"><label>Room code from the TV<input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false"></label><button class="main">Next</button></form>
+  <div class="stack">
+    <button type="button" class="b-install">Install the app</button>
+    <button type="button" class="b-how">How to play</button>
+    <a class="btn" href="/tv">Use this screen as the TV</a>
+  </div>
+</section>
+<form id="join" hidden>
+  <h1>FOGHORN</h1>
+  <p class="tag">Joining room <b id="joincode"></b></p>
+  <label>Your name<input id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
+  <div class="flagpick"><span id="flag"></span><button type="button" id="reroll">Change flag</button></div>
+  <button class="main">Join</button>
+  <button type="button" id="backhome">Back</button>
+</form>
+<main id="app" hidden>
+  <header><div id="top"></div><button type="button" id="menubtn">Menu</button></header>
+  <section id="lobby">
+    <div id="crews"></div>
+    <label class="check"><input type="checkbox" id="want"><span>I want to be keeper (the clue-giver)</span></label>
+    <div id="boats"><h3>Vote for your crew's boat</h3><div class="seg" id="boattabs"></div><div id="boatgrid"></div></div>
+    <button type="button" id="myflag">Change flag</button>
+  </section>
+  <section id="game">
+    <p id="status"></p>
+    <form id="signal" hidden>
+      <input id="word" maxlength="20" placeholder="One-word signal" aria-label="One-word signal" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div class="num"><button type="button" id="less" aria-label="Fewer">−</button><output id="num">2</output><button type="button" id="more" aria-label="More">+</button></div>
+      <button class="main">Send</button>
+    </form>
+    <div id="board"></div>
+    <button type="button" id="take" class="main" hidden>Your keeper has left. Take over</button>
+    <div id="actions"><button type="button" id="flare">Flare</button><button type="button" id="pass">End turn</button></div>
+  </section>
+  <div id="shouts" aria-label="Shout to the TV"></div>
+  <button type="button" id="start" class="main" hidden>Start game</button>
+  <button type="button" id="tolobby" hidden>Back to lobby</button>
+  <details id="host" hidden>
+    <summary>Host controls</summary>
+    <div id="hostlobby">
+      <div class="row"><span>Crews</span><div class="seg" id="s-crews"></div></div>
+      <div class="row"><span>Turn timer</span><div class="seg" id="s-timer"></div></div>
+      <div class="row"><span>Words</span><div class="seg" id="s-pack"></div></div>
+      <div id="customrow" hidden><textarea id="custom" rows="4" placeholder="Your words, separated by commas or new lines" aria-label="Your words"></textarea><button type="button" id="savecustom">Save words</button> <span id="customcount"></span></div>
+      <label class="check"><input type="checkbox" id="s-flare"><span>One flare per crew</span></label>
+      <label class="check"><input type="checkbox" id="s-catchup"><span>Catch-up guess for words missed earlier</span></label>
+    </div>
+    <label class="check"><input type="checkbox" id="s-music"><span>Music on the TV</span></label>
+    <label class="check"><input type="checkbox" id="s-voice"><span>Announcer voice on the TV</span></label>
+    <div class="btns"><button type="button" id="h-rules">Read rules on TV</button><button type="button" id="h-shuffle">Shuffle crews</button><button type="button" id="h-skip">Skip this turn</button></div>
+    <div id="kicks"></div>
+  </details>
+</main>
+<dialog id="menu" aria-label="Menu">
+  <h2>Menu</h2>
+  <p class="tag">Room <b id="menucode"></b></p>
+  <div class="stack">
+    <button type="button" id="m-lobby">Back to lobby</button>
+    <button type="button" class="b-how">How to play</button>
+    <button type="button" class="b-install">Install the app</button>
+    <form id="nameform"><input id="newname" maxlength="14" aria-label="Your name" autocomplete="off" spellcheck="false"><button>Rename</button></form>
+    <button type="button" id="m-leave" class="danger">Leave room</button>
+    <button type="button" class="main close">Close</button>
+  </div>
+</dialog>
+<dialog id="how" aria-label="How to play">
+  <h2>How to play</h2>
+  <ol>
+    <li>Everyone joins a crew. One person in each crew is the <b>keeper</b> and sees which words belong to whom.</li>
+    <li>On your turn, your keeper sends <b>one word and a number</b>. The word hints at that many of your words.</li>
+    <li>Tap a word on your phone. When more than half your crew agrees, it <b>locks in after 3 seconds</b>.</li>
+    <li>Found one of yours? Keep going, up to the number. <b>Fog or a rival word ends your turn.</b></li>
+    <li>Missed a word on an earlier turn? Find everything in your new signal and you get one separate <b>catch-up guess</b>.</li>
+    <li>Once per game, a <b>flare</b> tells you if a word is yours without turning it over.</li>
+    <li>Touch the <b>maelstrom</b> and your crew is sunk. Find all your words first to win.</li>
+  </ol>
+  <button type="button" class="main close">Got it</button>
+</dialog>
+<dialog id="install" aria-label="Install the app">
+  <h2>Install the app</h2>
+  <div id="installsteps"></div>
+  <button type="button" class="main close">Close</button>
+</dialog>
+<div id="waves" aria-hidden="true"><i></i><i></i></div>
+<div id="toast" role="status"></div>
+<script src="/shared.js"></script>
+<script src="/boats.js"></script>
+<script src="/play.js"></script>
+</body>
+</html>

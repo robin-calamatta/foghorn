@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foghorn TV</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/tv.css">
+</head>
+<body>
+<canvas id="sea"></canvas>
+<main id="lobby">
+  <section class="join">
+    <h1 aria-label="Foghorn"><span style="animation-delay:0.00s">F</span><span style="animation-delay:0.12s">O</span><span style="animation-delay:0.24s">G</span><span style="animation-delay:0.36s">H</span><span style="animation-delay:0.48s">O</span><span style="animation-delay:0.60s">R</span><span style="animation-delay:0.72s">N</span></h1>
+    <div class="qrbox"><img id="qr" alt="QR code to join"></div>
+    <p class="how">Scan to join</p>
+    <p class="addr"><span id="addr"></span><b id="code"></b></p>
+  </section>
+  <section class="roster">
+    <div id="crewlists"></div>
+    <p id="lobbymsg"></p>
+  </section>
+</main>
+<main id="game" hidden>
+  <header>
+    <div id="scores"></div>
+    <div id="status"></div>
+    <div id="clock"></div>
+  </header>
+  <div id="board"></div>
+  <footer><div id="hint"></div><div id="log"></div><div id="late"></div></footer>
+</main>
+<canvas id="fx"></canvas>
+<div id="splash"></div>
+<div id="rules" hidden><div><h2 id="ruletitle"></h2><p id="ruletext"></p></div></div>
+<div id="lost" hidden>Reconnecting to the game…</div>
+<button id="sound" autofocus>Press OK for sound</button>
+<script src="/shared.js"></script>
+<script src="/boats.js"></script>
+<script src="/sound.js"></script>
+<script src="/scene.js"></script>
+<script src="/tv.js"></script>
+</body>
+</html>

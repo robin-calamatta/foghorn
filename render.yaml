@@ -1,0 +1,10 @@
+# Render Blueprint: New > Blueprint, pick this repo, Apply. Every push to main redeploys.
+services:
+  - type: web
+    name: foghorn
+    runtime: node
+    plan: free
+    region: ohio
+    buildCommand: node test.js
+    startCommand: node server.js
+    healthCheckPath: /health

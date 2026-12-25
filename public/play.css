@@ -1,0 +1,103 @@
+body { font-size: 19px; line-height: 1.25; min-height: 100vh; }
+#join, #app { max-width: 720px; margin: 0 auto; padding: 14px 14px calc(24px + env(safe-area-inset-bottom)); }
+#join { max-width: 420px; padding-top: 6vh; display: grid; gap: 18px; }
+h1 { font: 400 58px/1 Stencil, Barlow, sans-serif; color: #fff; text-align: center; }
+label { display: grid; gap: 6px; }
+input:not([type=checkbox]), textarea { width: 100%; background: var(--fog); color: var(--ink); border: 0; border-radius: 8px; padding: 12px 14px; font-size: 24px; font-weight: 700; }
+#code { text-transform: uppercase; letter-spacing: 8px; text-align: center; }
+textarea { font-size: 17px; font-weight: 500; }
+button { background: var(--rise); color: #fff; border: 1px solid var(--line); border-radius: 8px; min-height: 46px; padding: 8px 16px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .4; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.main { background: var(--c0); color: var(--ink); border: 0; min-height: 56px; font-size: 23px; width: 100%; }
+.flagpick { display: flex; align-items: center; gap: 16px; } .flagpick .flag { width: 78px; }
+a { color: var(--c1); } #tvlink { text-align: center; color: var(--mist); }
+
+#top { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; font-size: 22px; font-weight: 700; color: #fff; }
+#top .flag { width: 36px; } #top .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#top .role { color: var(--crew); font-weight: 500; font-size: 18px; }
+.sc { display: flex; align-items: center; gap: 4px; color: var(--crew); } .sc .mark { width: 20px; } .sc.turn { background: var(--crew); color: var(--ink); border-radius: 6px; padding: 1px 7px; } .sc.sunk { opacity: .35; }
+
+#lobby { display: grid; gap: 14px; }
+#crews { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#crews button { text-align: left; background: var(--deep); border: 3px solid var(--deep); padding: 12px; display: block; font-weight: 500; line-height: 1.35; vertical-align: top; }
+#crews button h3 { color: var(--crew); font-size: 24px; display: flex; align-items: center; gap: 8px; } #crews .mark { width: 24px; }
+#crews button.mine { border-color: var(--crew); }
+#crews .off { opacity: .4; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; } .check input { width: 24px; height: 24px; accent-color: var(--c0); flex: none; }
+
+#status { font-size: 23px; color: #fff; margin-bottom: 10px; } #status b { color: var(--crew); font-size: 28px; }
+#signal { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 12px; } #signal .main { grid-column: 1 / -1; }
+#word { text-transform: uppercase; } #word::placeholder { text-transform: none; font-weight: 500; }
+.num { display: flex; align-items: center; } .num output { width: 34px; text-align: center; font-size: 28px; font-weight: 700; } .num button { width: 46px; padding: 0; font-size: 24px; min-height: 52px; }
+#board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tile { position: relative; min-height: 60px; padding: 14px 2px 4px; background: var(--fog); color: var(--ink); border: 3px solid transparent; border-radius: 7px; font-size: 18px; line-height: 1; overflow: hidden; overflow-wrap: break-word; display: flex; align-items: center; justify-content: center; }
+.tile:disabled { opacity: 1; cursor: default; }
+.tile.long { font-size: 15px; }
+.tile.k-crew { background: var(--crew); } .tile.k-storm { background: var(--storm); color: #fff; }
+.tile.k-fog.up { background: var(--rise); color: var(--mist); }
+.tile.chart.k-fog { background: #B4C4C5; }
+.tile.chart.up { opacity: .35; } .tile.chart.up span { text-decoration: line-through; }
+.tile .mark { position: absolute; right: 3px; top: 2px; width: 15px; }
+.tile.mine { border-color: var(--me); box-shadow: 0 0 0 2px var(--ink) inset; } .tile.locking { border-color: var(--me); animation: throb .6s infinite alternate; }
+@keyframes throb { to { filter: brightness(.8); } }
+.pins { position: absolute; left: 3px; top: 3px; display: flex; gap: 2px; } .pins .flag { width: 15px; }
+.fl { position: absolute; left: 0; bottom: 0; width: 100%; font-size: 12px; background: var(--ink); color: var(--crew); }
+#actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } #actions .on { background: var(--c0); color: var(--ink); }
+#take { margin-top: 12px; }
+
+#host { margin-top: 18px; background: var(--deep); border-radius: 10px; padding: 4px 14px; } summary { font-weight: 700; padding: 11px 0; cursor: pointer; color: #fff; }
+.row { margin-bottom: 14px; } .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; } .seg button { min-height: 44px; padding: 6px 13px; } .seg .on { background: var(--fog); color: var(--ink); }
+#customrow { margin-bottom: 12px; display: grid; gap: 8px; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 14px; }
+.kick { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; border-top: 1px solid var(--rise); } .kick button { min-height: 40px; }
+#start { margin-top: 16px; }
+#toast { position: fixed; left: 14px; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); margin: auto; max-width: 420px; background: var(--fog); color: var(--ink); font-weight: 700; padding: 13px 16px; border-radius: 8px; text-align: center; opacity: 0; transform: translateY(20px); transition: .2s; pointer-events: none; } #toast.show { opacity: 1; transform: none; }
+#lost { position: sticky; top: 0; z-index: 2; background: var(--c2); color: var(--ink); text-align: center; font-weight: 700; padding: 6px; }
+@media (orientation: landscape) and (min-width: 640px) { #board { grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); } .tile { min-height: 48px; } }
+
+/* motion */
+html { background: #143038; } body { background: none; padding-bottom: 60px; }
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(#0B1F2B, #24525C); }
+#app, #join { position: relative; z-index: 1; }
+#waves { position: fixed; left: 0; right: 0; bottom: 0; height: 60px; overflow: hidden; pointer-events: none; }
+#waves i { position: absolute; left: 0; bottom: 0; width: calc(100% + 240px); height: 56px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='56'%3E%3Cpath fill='%2316414D' d='M0 16C60 -4 60 -4 120 16S180 36 240 16V56H0z'/%3E%3C/svg%3E") repeat-x; animation: drift 7s linear infinite; }
+#waves i + i { bottom: -20px; filter: brightness(.65); animation-duration: 4.5s; animation-direction: reverse; }
+@keyframes drift { to { transform: translateX(-240px); } }
+#join h1 { animation: sway 3s ease-in-out infinite; } #flag .flag, #top .flag { animation: sway 2s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg) translateY(-3px); } 50% { transform: rotate(3deg) translateY(3px); } }
+button:active:not(:disabled) { transform: scale(.94); }
+.tile.fresh { animation: over .7s cubic-bezier(.2,1.3,.4,1); } @keyframes over { from { transform: rotateY(180deg) scale(1.2); } }
+.pins .flag.new { animation: pop .3s ease-out; } @keyframes pop { from { transform: scale(2.4); } }
+#app.myturn #status { animation: nudge .5s ease-out 2; } @keyframes nudge { 50% { transform: scale(1.05); } }
+#shouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; } #shouts button { padding: 6px 2px; font-size: 17px; color: var(--me); }
+#start { margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+/* boat picker */
+#boats { background: var(--deep); border-radius: 10px; padding: 12px; } #boats h3 { color: #fff; }
+#boattabs { display: grid; grid-template-columns: repeat(4, 1fr); margin: 8px 0; } #boattabs button { padding: 6px 2px; }
+#boatgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#boatgrid button { position: relative; padding: 4px 2px 7px; border: 3px solid var(--rise); font-size: 15px; line-height: 1.05; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+#boatgrid button.mine { border-color: var(--me); } #boatgrid button.sailing { background: #2A5C69; }
+#boatgrid canvas { width: 100%; aspect-ratio: 1.15; display: block; }
+#boatgrid em { position: absolute; top: 4px; right: 4px; font-style: normal; font-size: 14px; background: var(--me); color: var(--ink); border-radius: 5px; padding: 2px 6px; }
+
+/* catch-up guess: visibly a different step from the normal count */
+.earlier { display: block; margin-top: 6px; padding: 6px 10px; border: 2px dashed var(--crew); border-radius: 8px; font-weight: 700; }
+#board.catchup .tile:not(.up) { border: 3px dashed var(--act, #35606B); }
+#board.catchup .tile.mine { border-style: solid; border-color: var(--me); }
+
+/* home, menu and dialogs */
+#app > header { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; } #top { flex: 1; min-width: 0; padding: 0; } #menubtn { min-height: 44px; padding: 6px 12px; }
+#home { position: relative; z-index: 1; max-width: 420px; margin: 0 auto; padding: 5vh 14px 40px; display: grid; gap: 16px; }
+#home h1 { animation: sway 3s ease-in-out infinite; } #fleet { width: 100%; display: block; }
+.tag { text-align: center; color: var(--mist); } .tag b { color: #fff; letter-spacing: 3px; }
+#codeform { display: grid; gap: 10px; } .stack { display: grid; gap: 10px; }
+.btn { display: flex; align-items: center; justify-content: center; min-height: 46px; background: var(--rise); color: #fff; border: 1px solid var(--line); border-radius: 8px; font-weight: 700; text-decoration: none; }
+#nearby { display: grid; gap: 8px; } #nearby:empty { display: none; }
+#tolobby { width: 100%; margin-top: 10px; } .danger { color: #FFB3A0; }
+dialog { margin: auto; width: min(420px, calc(100vw - 28px)); max-height: 88vh; overflow: auto; background: var(--deep); color: var(--fog); border: 1px solid var(--line); border-radius: 12px; padding: 18px; } dialog::backdrop { background: rgba(5, 14, 18, .75); }
+dialog[open] { animation: slideup .25s ease-out; } @keyframes slideup { from { transform: translateY(40px); opacity: 0; } }
+dialog h2 { color: #fff; font-size: 28px; margin-bottom: 8px; } dialog .tag { text-align: left; margin-bottom: 14px; } dialog ol { padding-left: 24px; display: grid; gap: 9px; margin-bottom: 16px; } #installsteps p { margin-bottom: 12px; } dialog li b, #installsteps b { color: #fff; }
+#nameform { display: grid; grid-template-columns: 1fr auto; gap: 8px; } #nameform input { min-width: 0; font-size: 20px; }
