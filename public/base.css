@@ -4,14 +4,14 @@
 :root {
   --sea: #143038; --deep: #0D2229; --rise: #1E424C; --line: #35606B;
   --fog: #DCE5E3; --mist: #A9BFC1; --ink: #10252C; --storm: #0A0D12;
-  --c0: #F6C945; --c1: #5BB0FF; --c2: #FF7A59; --c3: #5FDB9A;
+  --c0: #F6C945; --c1: #5BB0FF; --c2: #FF7A59; --c3: #5FDB9A; --c4: #BC9CFF; --c5: #FF94CB;
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 body { background: var(--sea); color: var(--fog); font-family: Barlow, 'Arial Narrow', Arial, sans-serif; font-weight: 500; -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
 b, strong, h1, h2, h3 { font-weight: 700; }
-.c0 { --crew: var(--c0); } .c1 { --crew: var(--c1); } .c2 { --crew: var(--c2); } .c3 { --crew: var(--c3); }
-.flag { display: block; border-radius: 2px; }
+.c0 { --crew: var(--c0); } .c1 { --crew: var(--c1); } .c2 { --crew: var(--c2); } .c3 { --crew: var(--c3); } .c4 { --crew: var(--c4); } .c5 { --crew: var(--c5); }
+.logo { display: block; }
 .k-crew { background: var(--crew); color: var(--ink); }
 .k-storm { background: var(--storm); color: #fff; }

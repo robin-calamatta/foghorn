@@ -51,7 +51,8 @@ Docker: `docker build -t foghorn . && docker run -p 1001:1001 -e HOST_IP=192.168
 
 - `game.js`: rules. `server.js`: web server. `words.js`: word packs, easy to add to.
 - `public/tv.*`: TV screen. `public/play.*`: phone screen. `public/sound.js`: music and effects (edit the note tables to change the tune). `public/scene.js`: sea, boats and particles.
+- `public/icons.js`: crew names, colours and logos.
 - `public/boats.js`: all 24 boats. Add an entry to the list and it shows up in the picker.
 - `npm test` runs the rules tests.
 
-QR code library: qrcode-generator by Kazuhiko Arase (MIT). Fonts: Barlow Condensed and Saira Stencil One (SIL Open Font License).
+QR code library: qrcode-generator by Kazuhiko Arase (MIT). Logos: game-icons.net by Lorc, Delapouite and contributors (CC BY 3.0). Fonts: Barlow Condensed and Saira Stencil One (SIL Open Font License).

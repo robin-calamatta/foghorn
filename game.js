@@ -3,22 +3,38 @@
 const crypto = require('crypto');
 const { packs } = require('./words');
 const Boats = require('./public/boats');
+const Looks = require('./public/icons');
 
 const MAX_PLAYERS = 20;
 const LOCK_MS = Number(process.env.LOCK_MS) || 3000; // how long a majority must hold before a word flips
 const OFFLINE_GRACE_MS = Number(process.env.OFFLINE_GRACE_MS) || 5000; // phones that lock briefly stay "online"
 const TIMERS = [0, 60, 90, 120, 180];
-const CREWS = ['Gulls', 'Whales', 'Crabs', 'Eels'];
+const MAX_CREWS = 6;
+const SAFE_SURPRISES = Object.keys(packs).filter((id) => id !== 'dark' && id !== 'kids');
 
-// Words per crew in turn order (earlier crews need more), then fog and maelstrom tiles.
-const LAYOUTS = {
-  2: { cols: 6, crews: [8, 7], fog: 8, storm: 1 },
-  3: { cols: 6, crews: [8, 7, 6], fog: 8, storm: 1 },
-  4: { cols: 7, crews: [7, 7, 6, 6], fog: 8, storm: 1 },
-};
+// How a board of any size is shared out: a slice of the words for the crews, one or two maelstroms, the rest fog.
+// Crews that play earlier need an extra word or two, because they get more turns.
+const SHARE = { 2: 0.64, 3: 0.7, 4: 0.74, 5: 0.78, 6: 0.8 };
+const HEAD_START = { 2: [1, 0], 3: [2, 1, 0], 4: [1, 1, 0, 0], 5: [1, 1, 1, 0, 0], 6: [1, 1, 1, 0, 0, 0] };
+// More players need more words, so everyone gets a few turns before the board runs out.
+const PLAYER_MIN = [[16, 36], [12, 30], [8, 25], [0, 16]]; // [players at least, smallest board]
+const SIZES = [[4, 4], [5, 5], [6, 5], [6, 6]]; // what a board grows to when it is too small
+const COLS = [4, 10];
+const ROWS = [4, 8];
+function layoutFor(size, crewCount) {
+  const extra = HEAD_START[crewCount];
+  const extras = extra.reduce((x, y) => x + y, 0);
+  const base = Math.floor((Math.round(size * SHARE[crewCount]) - extras) / crewCount);
+  if (base < 3) return null; // too small for this many crews
+  const storm = size >= 42 ? 2 : 1;
+  const crews = extra.map((x) => base + x);
+  return { crews, storm, fog: size - storm - extras - base * crewCount };
+}
 
 const SHOUTS = ['AHOY!', 'HA HA!', 'NOOO!', 'HURRY UP!', 'NICE ONE!', 'HMMM...'];
 const SHOUT_GAP_MS = 1200;
+const TYPED_GAP_MS = 2500;
+const TYPED_MAX = 30;
 
 const FOG = 'fog';
 const STORM = 'storm';
@@ -31,6 +47,7 @@ const shuffle = (a) => {
   return a;
 };
 
+const validLogo = (code) => typeof code === 'string' && Looks.logos.includes(code.split('.')[0]) && /^[a-z-]+\.\d$/.test(code);
 const cleanName = (raw) => String(raw || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 14);
 
 class GameError extends Error {}
@@ -42,7 +59,8 @@ class Room {
     this.onChange = onChange;
     this.players = [];
     this.hostId = null;
-    this.settings = { crews: 2, timer: 0, pack: 'everyday', flare: true, catchup: true, music: true, voice: true, custom: [] };
+    this.settings = { crews: 2, timer: 0, packs: ['everyday'], board: [5, 5], typed: true, flare: true, catchup: true, music: true, voice: true, custom: [] };
+    this.looks = Array.from({ length: MAX_CREWS }, (_, c) => ({ name: c, color: c })); // indexes into Looks.teams and Looks.colors
     this.phase = 'lobby'; // lobby | signal | guess | over
     this.usedWords = new Set();
     this.gameNo = 0;
@@ -89,6 +107,28 @@ class Room {
   guessers(c) { return this.online(c).filter((p) => !p.keeper); }
   get playing() { return this.phase === 'signal' || this.phase === 'guess'; }
 
+  crewName(c) { return Looks.teams[this.looks[c].name][0]; }
+
+  minBoard() {
+    const byPlayers = PLAYER_MIN.find(([n]) => this.players.length >= n)[1];
+    const byCrews = SIZES.find(([x, y]) => layoutFor(x * y, this.settings.crews));
+    return Math.max(byPlayers, byCrews[0] * byCrews[1]);
+  }
+
+  // Keep the size the host asked for whenever it is big enough; otherwise use the next size up that is.
+  fitBoard() {
+    if (this.playing) return;
+    const min = this.minBoard(), want = this.wantedBoard || [5, 5];
+    this.settings.board = want[0] * want[1] >= min ? want.slice() : SIZES.find(([x, y]) => x * y >= min).slice();
+  }
+
+  // Two crews in play can never share a name or a colour.
+  freeLook(c, key, count) {
+    const used = new Set(this.looks.slice(0, this.settings.crews).filter((_, x) => x !== c).map((l) => l[key]));
+    for (let i = 0; i < count; i++) if (!used.has(i)) return i;
+    return 0;
+  }
+
   // Each crew sails the boat with the most votes. Ties go to whichever got its vote first.
   boatOf(c) {
     const tally = new Map();
@@ -107,7 +147,7 @@ class Room {
     return best;
   }
 
-  join(rawName, flag) {
+  join(rawName, logo) {
     let name = cleanName(rawName);
     need(name, 'Enter a name first.');
     if (this.players.length >= MAX_PLAYERS) {
@@ -127,7 +167,7 @@ class Room {
       id: crypto.randomBytes(4).toString('hex'),
       token: crypto.randomBytes(16).toString('hex'),
       name,
-      flag: /^[0-7][0-5][0-5]$/.test(flag) ? flag : '001',
+      logo: validLogo(logo) ? logo : 'crown.0',
       crew: this.smallestCrew(),
       keeper: false,
       wantsKeeper: false,
@@ -140,6 +180,7 @@ class Room {
     };
     this.players.push(player);
     if (!this.hostId) this.hostId = player.id;
+    this.fitBoard();
     this.emit('join', { name });
     this.markOffSoon(player); // cancelled when the phone's stream connects
     this.changed();
@@ -178,6 +219,7 @@ class Room {
     clearTimeout(p.offTimer);
     this.players = this.players.filter((q) => q !== p);
     this.votes.delete(p.id);
+    this.fitBoard();
     if (p.id === this.hostId) {
       const next = this.players.find((q) => q.on) || this.players[0];
       this.hostId = next ? next.id : null;
@@ -192,10 +234,13 @@ class Room {
     for (let c = 0; c < n; c++) {
       // Everyone who joined counts, even if their screen has locked: they come straight back when they wake it.
       const count = this.inCrew(c).length;
-      need(count >= 2, `Each crew needs at least 2 players. ${CREWS[c]} have ${count}.`);
+      need(count >= 2, `Each crew needs at least 2 players. ${this.crewName(c)} have ${count}.`);
     }
+    this.fitBoard();
+    const [cols, rows] = this.settings.board;
+    const layout = layoutFor(cols * rows, n);
+    need(layout, `That board is too small for ${n} crews.`);
     this.resetGame();
-    const layout = LAYOUTS[n];
     // Rotate who goes first (and so who has the extra word) from game to game.
     this.turn = this.gameNo % n;
     this.gameNo++;
@@ -209,10 +254,12 @@ class Room {
     for (let i = 0; i < layout.fog; i++) kinds.push(FOG);
     for (let i = 0; i < layout.storm; i++) kinds.push(STORM);
     shuffle(kinds);
-    const words = this.drawWords(kinds.length);
-    this.cols = layout.cols;
+    const themes = this.settings.packs[0] === 'random' ? [SAFE_SURPRISES[crypto.randomInt(SAFE_SURPRISES.length)]] : this.settings.packs;
+    this.theme = this.themeLabel(themes);
+    const words = this.drawWords(kinds.length, themes);
+    this.cols = cols;
     this.tiles = kinds.map((k, i) => ({ w: words[i], k, up: false, mark: null }));
-    this.emit('start', { crew: this.turn });
+    this.emit('start', { crew: this.turn, theme: this.theme });
     this.beginSignal();
   }
 
@@ -225,8 +272,10 @@ class Room {
     pool[0].timesKeeper++;
   }
 
-  drawWords(count) {
-    const own = this.settings.pack === 'custom' ? this.settings.custom : packs[this.settings.pack].words;
+  themeLabel(ids) { return ids.map((id) => (id === 'random' ? 'Surprise' : id === 'custom' ? 'Your own words' : packs[id].label)).join(', '); }
+
+  drawWords(count, themes) {
+    const own = [...new Set(themes.flatMap((id) => (id === 'custom' ? this.settings.custom : packs[id].words)))];
     let fresh = own.filter((w) => !this.usedWords.has(w));
     if (fresh.length < count) { // pack used up: start it over
       own.forEach((w) => this.usedWords.delete(w));
@@ -361,12 +410,12 @@ class Room {
     }
     tile.up = true;
     this.emit('flip', { crew: c, i, kind: tile.k, good: tile.k === c });
-    this.addLog(`${this.signal.catchup ? 'Catch-up, ' : ''}${tile.w}: ${tile.k === STORM ? 'the maelstrom' : tile.k === FOG ? 'fog' : CREWS[tile.k]}`);
+    this.addLog(`${this.signal.catchup ? 'Catch-up, ' : ''}${tile.w}: ${tile.k === STORM ? 'the maelstrom' : tile.k === FOG ? 'fog' : this.crewName(tile.k)}`);
 
     if (tile.k === STORM) {
       crew.sunk = true;
       const afloat = this.crews.map((_, x) => x).filter((x) => !this.crews[x].sunk);
-      if (afloat.length === 1) this.win(afloat[0], `${CREWS[c]} sailed into the maelstrom.`);
+      if (afloat.length === 1) this.win(afloat[0], `${this.crewName(c)} sailed into the maelstrom.`);
       else this.nextTurn();
       return;
     }
@@ -375,7 +424,7 @@ class Room {
     const owner = this.crews[tile.k];
     owner.left--;
     if (owner.left === 0 && !owner.sunk) {
-      this.win(tile.k, tile.k === c ? 'Every word found.' : `${CREWS[c]} found their last word for them.`);
+      this.win(tile.k, tile.k === c ? 'Every word found.' : `${this.crewName(c)} found their last word for them.`);
       return;
     }
     if (tile.k !== c) { this.nextTurn(); return; }
@@ -419,10 +468,26 @@ class Room {
         p.name = name;
         break;
       }
-      case 'flag':
-        need(/^[0-7][0-5][0-5]$/.test(a.flag), 'Bad flag.');
-        p.flag = a.flag;
+      case 'logo':
+        need(validLogo(a.logo), 'No such logo.');
+        p.logo = a.logo;
         break;
+      case 'look': {
+        need(!this.playing, 'Finish the game first.');
+        const look = this.looks[p.crew];
+        const others = this.looks.slice(0, this.settings.crews).filter((l) => l !== look);
+        if ('name' in a) {
+          need(Number.isInteger(a.name) && Looks.teams[a.name], 'No such crew name.');
+          need(!others.some((l) => l.name === a.name), 'Another crew has that name.');
+          look.name = a.name;
+        }
+        if ('color' in a) {
+          need(Number.isInteger(a.color) && Looks.colors[a.color], 'No such colour.');
+          need(!others.some((l) => l.color === a.color), 'Another crew has that colour.');
+          look.color = a.color;
+        }
+        break;
+      }
       case 'boat': {
         need(!this.playing, 'Boats are already at sea.');
         need(typeof a.id === 'string' && Object.prototype.hasOwnProperty.call(Boats.byId, a.id), 'No such boat.');
@@ -462,7 +527,18 @@ class Room {
         need(SHOUTS[a.n], 'Unknown shout.');
         if (Date.now() - (p.shoutAt || 0) < SHOUT_GAP_MS) return;
         p.shoutAt = Date.now();
-        this.emit('shout', { text: SHOUTS[a.n], flag: p.flag, crew: p.crew });
+        this.emit('shout', { text: SHOUTS[a.n], logo: p.logo, crew: p.crew });
+        break;
+      }
+      case 'say': {
+        need(this.settings.typed, 'The host has turned typed messages off.');
+        need(!(this.playing && p.keeper), 'Keepers must keep quiet.');
+        const text = String(a.text || '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202f\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
+        need(text, 'Type a message first.');
+        need([...text].length <= TYPED_MAX, `Keep it to ${TYPED_MAX} characters.`);
+        need(Date.now() - (p.saidAt || 0) >= TYPED_GAP_MS, 'Give it a couple of seconds.');
+        p.saidAt = Date.now();
+        this.emit('shout', { text, logo: p.logo, crew: p.crew, typed: true });
         break;
       }
       case 'set': host(); this.configure(a); break;
@@ -500,12 +576,19 @@ class Room {
     const s = this.settings;
     if ('music' in a) s.music = !!a.music;
     if ('voice' in a) s.voice = !!a.voice;
-    if (!('crews' in a || 'timer' in a || 'pack' in a || 'flare' in a || 'catchup' in a || 'custom' in a)) return;
+    if ('typed' in a) s.typed = !!a.typed;
+    if (!('crews' in a || 'timer' in a || 'packs' in a || 'board' in a || 'flare' in a || 'catchup' in a || 'custom' in a)) return;
     need(!this.playing, 'Finish the game first.');
     if ('crews' in a) {
-      need(LAYOUTS[a.crews], '2 to 4 crews.');
+      need(SHARE[a.crews], `2 to ${MAX_CREWS} crews.`);
       if (this.phase === 'over' && a.crews !== s.crews) this.toLobby(); // the finished board no longer fits the crews
       s.crews = Number(a.crews);
+      for (let c = 0; c < s.crews; c++) { // a crew that just joined in may clash with a look someone already took
+        const earlier = this.looks.slice(0, c);
+        if (earlier.some((l) => l.name === this.looks[c].name)) this.looks[c].name = this.freeLook(c, 'name', Looks.teams.length);
+        if (earlier.some((l) => l.color === this.looks[c].color)) this.looks[c].color = this.freeLook(c, 'color', Looks.colors.length);
+      }
+      this.fitBoard();
       const extra = this.players.filter((p) => p.crew >= s.crews);
       extra.forEach((p) => { p.crew = -1; });
       extra.forEach((p) => { p.crew = this.smallestCrew(); });
@@ -516,7 +599,19 @@ class Room {
     if ('custom' in a) {
       s.custom = [...new Set(String(a.custom).split(/[,\n]/).map((w) => w.trim().toUpperCase().slice(0, 16)).filter(Boolean))].slice(0, 400);
     }
-    if ('pack' in a) { need(a.pack === 'custom' || packs[a.pack], 'No such word pack.'); s.pack = a.pack; }
+    if ('packs' in a) {
+      const ids = Array.isArray(a.packs) ? [...new Set(a.packs)] : [];
+      need(ids.length && ids.every((id) => id === 'custom' || id === 'random' || (typeof id === 'string' && Object.prototype.hasOwnProperty.call(packs, id))), 'Pick at least one theme.');
+      s.packs = ids.includes('random') ? ['random'] : ids;
+    }
+    if ('board' in a) {
+      const [c, r] = Array.isArray(a.board) ? a.board : [];
+      need(Number.isInteger(c) && Number.isInteger(r) && c >= COLS[0] && c <= COLS[1] && r >= ROWS[0] && r <= ROWS[1], `Boards go from ${COLS[0]} x ${ROWS[0]} to ${COLS[1]} x ${ROWS[1]}.`);
+      const min = this.minBoard();
+      need(c * r >= min, `With ${this.players.length} players in ${s.crews} crews, the board needs at least ${min} words.`);
+      this.wantedBoard = [c, r];
+      this.fitBoard();
+    }
   }
 
   // ---------- what each screen is allowed to see ----------
@@ -532,13 +627,16 @@ class Room {
       phase: this.phase,
       gameNo: this.gameNo,
       max: MAX_PLAYERS,
-      settings: { crews: s.crews, timer: s.timer, pack: s.pack, flare: s.flare, catchup: s.catchup, music: s.music, voice: s.voice, customCount: s.custom.length },
+      settings: { crews: s.crews, timer: s.timer, packs: s.packs, board: s.board, minBoard: this.minBoard(), typed: s.typed, flare: s.flare, catchup: s.catchup, music: s.music, voice: s.voice, customCount: s.custom.length },
       packs: Object.keys(packs).map((id) => ({ id, label: packs[id].label })),
-      crewNames: CREWS.slice(0, s.crews),
+      theme: this.phase === 'lobby' ? this.themeLabel(s.packs) : this.theme,
+      typedMax: TYPED_MAX,
+      looks: this.looks.slice(0, s.crews),
+      crewNames: this.looks.slice(0, s.crews).map((_, c) => this.crewName(c)),
       crews: this.crews,
-      boats: CREWS.slice(0, s.crews).map((_, c) => this.boatOf(c)),
+      boats: this.looks.slice(0, s.crews).map((_, c) => this.boatOf(c)),
       players: this.players.map((q) => ({
-        id: q.id, name: q.name, flag: q.flag, crew: q.crew, keeper: q.keeper, wants: q.wantsKeeper, boat: q.boat, on: q.on, host: q.id === this.hostId,
+        id: q.id, name: q.name, logo: q.logo, crew: q.crew, keeper: q.keeper, wants: q.wantsKeeper, boat: q.boat, on: q.on, host: q.id === this.hostId,
       })),
       shouts: SHOUTS,
       cols: this.cols,

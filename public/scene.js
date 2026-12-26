@@ -1,11 +1,10 @@
 // The moving sea behind the TV screen, plus the particle layer in front of it. Drawn from scratch on canvas.
 var Scene = (function () {
-  var COLORS = ['#F6C945', '#5BB0FF', '#FF7A59', '#5FDB9A'];
   var sea = document.getElementById('sea'), fx = document.getElementById('fx');
   var g = sea.getContext('2d'), p = fx.getContext('2d');
   var W = 100, H = 56.25, scale = 10, fxScale = 10;   // both canvases are drawn in rem-like units, 100 wide
   var boats = [], parts = [], shouts = [], stars = [], snow = [], fogs = [];
-  var lobby = true, snowing = false, storm = 0, party = 0, partyCrew = 0, last = 0, fxDirty = false, flagImgs = {};
+  var lobby = true, snowing = false, storm = 0, party = 0, partyCrew = 0, last = 0, fxDirty = false, logoImgs = {};
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var i;
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -32,13 +31,13 @@ var Scene = (function () {
   }
   window.addEventListener('resize', size); size();
 
-  function flagImg(code) {
-    if (!flagImgs[code]) {
+  function logoImg(code) {
+    if (!logoImgs[code]) {
       var im = new Image();
-      im.src = 'data:image/svg+xml,' + encodeURIComponent(flagSvg(code).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="66" '));
-      flagImgs[code] = im;
+      im.src = 'data:image/svg+xml,' + encodeURIComponent(logoSvg(code).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));
+      logoImgs[code] = im;
     }
-    return flagImgs[code];
+    return logoImgs[code];
   }
   function waterY() { return lobby ? H - 9 : H - 5.6; }
   function wave(x, t, layer) { return Math.sin(x * 0.16 + t * (0.9 + layer * 0.22) + layer * 2) * 0.45 + Math.sin(x * 0.37 - t * 0.7 + layer) * 0.22; }
@@ -52,16 +51,16 @@ var Scene = (function () {
     if (b.active) y = Math.abs(Math.sin(t * 5)) * 0.25; else y = 0;
     g.translate(0, -y);
     g.scale(k, k);
-    Boats.pennant(g, COLORS[b.c], t);
+    Boats.pennant(g, crewColor(b.c), t);
     var turnIn = Math.min(1, b.swap += 0.05); // new boats spin into place
     if (turnIn < 1) g.scale(Math.cos((1 - turnIn) * 9), 0.4 + turnIn * 0.6);
-    Boats.draw(g, b.boat, COLORS[b.c], t + b.c);
-    // Everyone aboard gets their flag on the rigging.
-    var n = b.flags.length;
+    Boats.draw(g, b.boat, crewColor(b.c), t + b.c);
+    // Everyone aboard gets their logo along the hull.
+    var n = b.logos.length;
     for (var j = 0; j < n; j++) {
-      var f = (j + 0.5) / Math.max(n, 3), im = flagImg(b.flags[j]);
+      var f = (j + 0.5) / Math.max(n, 3), im = logoImg(b.logos[j]);
       var fxp = -2.7 + f * 5.6, fy = 0.05 + Math.sin(f * Math.PI) * 0.25 + Math.sin(t * 4 + j) * 0.06;
-      if (im.complete && im.width) g.drawImage(im, fxp - 0.25, fy, 0.5, 0.37);
+      if (im.complete && im.width) g.drawImage(im, fxp - 0.27, fy - 0.08, 0.54, 0.54);
     }
     g.restore();
   }
@@ -123,7 +122,7 @@ var Scene = (function () {
   }
   function moveBoat(b, t, dt) {
     var ease = 1 - Math.pow(0.2, dt), dx = (b.goal - b.x) * ease;
-    b.x += dx; b.size += ((lobby ? 1.5 : 0.88) - b.size) * ease;
+    b.x += dx; b.size += ((lobby ? (boats.length > 4 ? 1 : 1.5) : 0.88) - b.size) * ease;
     if (b.sinking && b.sunk < 1) b.sunk = Math.min(1, b.sunk + dt / 3.5);
     if (dx > 0.03 && Math.random() < 0.7) parts.push({ x: b.x - 2, y: waterY() + b.lane, vx: rnd(-6, -1), vy: rnd(-6, -2), g: 14, life: 0.7, r: rnd(0.1, 0.25), c: (Boats.byId[b.boat] || {}).wake || '#DCE5E3' });
     drawBoat(b, t);
@@ -138,7 +137,7 @@ var Scene = (function () {
   function drawFx(dt) {
     if (party > 0) {
       party -= dt;
-      if (Math.random() < dt * 3.2) burst(rnd(10, W - 10), rnd(6, H * 0.55), Math.random() < 0.65 ? COLORS[partyCrew] : '#FFFFFF', 34, rnd(14, 24));
+      if (Math.random() < dt * 3.2) burst(rnd(10, W - 10), rnd(6, H * 0.55), Math.random() < 0.65 ? crewColor(partyCrew) : '#FFFFFF', 34, rnd(14, 24));
     }
     if (!parts.length && !shouts.length && !fxDirty) return;
     p.setTransform(1, 0, 0, 1, 0, 0); p.clearRect(0, 0, fx.width, fx.height);
@@ -152,14 +151,16 @@ var Scene = (function () {
     });
     shouts = shouts.filter(function (q) {
       q.age += dt;
-      var pop = Math.min(1, q.age * 6), y = q.y - q.age * 2.6, im = flagImg(q.flag);
-      p.globalAlpha = Math.min(1, (2.6 - q.age) * 2.5); if (p.globalAlpha < 0 || q.age > 2.6) return false;
-      p.save(); p.translate(q.x + Math.sin(q.age * 3) * 0.6, y); p.scale(pop, pop); p.rotate(Math.sin(q.age * 7) * 0.05);
+      var pop = Math.min(1, q.age * 6), y = q.y - q.age * 2.5 / q.stay, im = logoImg(q.logo);
+      p.globalAlpha = Math.min(1, (q.stay - q.age) * 2.5); if (p.globalAlpha < 0 || q.age > q.stay) return false;
+      p.font = '700 2.6px Barlow, sans-serif';
+      var half = (p.measureText(q.text).width + 5.4) / 2 + 1.5, x = Math.max(half, Math.min(W - half, q.x)); // long messages stay on screen
+      p.save(); p.translate(x + Math.sin(q.age * 3) * 0.6, y); p.scale(pop, pop); p.rotate(Math.sin(q.age * 7) * 0.05);
       p.font = '700 2.6px Barlow, sans-serif'; p.textBaseline = 'middle';
       var w = p.measureText(q.text).width + 5.4;
-      p.fillStyle = COLORS[q.crew]; p.fillRect(-w / 2, -2, w, 4);
+      p.fillStyle = crewColor(q.crew); p.fillRect(-w / 2, -2, w, 4);
       p.beginPath(); p.moveTo(-1, 1.9); p.lineTo(0, 3.2); p.lineTo(1, 1.9); p.fill();
-      if (im.complete && im.width) p.drawImage(im, -w / 2 + 0.7, -0.95, 2.6, 1.9);
+      if (im.complete && im.width) p.drawImage(im, -w / 2 + 0.6, -1.4, 2.8, 2.8);
       p.fillStyle = '#10252C'; p.fillText(q.text, -w / 2 + 4.1, 0.2);
       p.restore();
       return true;
@@ -178,15 +179,15 @@ var Scene = (function () {
   return {
     update: function (S) {
       lobby = S.phase === 'lobby';
-      snowing = S.settings.pack === 'winter';
+      snowing = S.settings.packs.indexOf('winter') >= 0 || S.theme === 'Winter holidays';
       if (S.phase !== 'over') party = 0;
       var n = S.crewNames.length;
-      while (boats.length < n) boats.push({ c: boats.length, x: -8, goal: 0, size: 1.2, sunk: 0, sinking: false, boat: '', swap: 0, flags: [], lane: 0 });
+      while (boats.length < n) boats.push({ c: boats.length, x: -8, goal: 0, size: 1.2, sunk: 0, sinking: false, boat: '', swap: 0, logos: [], lane: 0 });
       boats.length = n;
       boats.forEach(function (b, c) {
         var crew = S.crews[c];
         if (b.boat !== S.boats[c]) { b.boat = S.boats[c]; b.swap = 0; }
-        b.flags = S.players.filter(function (q) { return q.crew === c; }).map(function (q) { return q.flag; });
+        b.logos = S.players.filter(function (q) { return q.crew === c; }).map(function (q) { return q.logo; });
         b.lane = lobby ? 0.4 : c * 0.3 - 0.2;
         b.sinking = !!(crew && crew.sunk); if (!b.sinking) b.sunk = 0;
         b.active = !lobby && S.phase !== 'over' && S.turn === c;
@@ -196,9 +197,13 @@ var Scene = (function () {
     },
     burstAt: function (el, crew, n) {
       var r = el.getBoundingClientRect(), k = W / window.innerWidth;
-      burst((r.left + r.width / 2) * k, (r.top + r.height / 2) * k, typeof crew === 'number' ? COLORS[crew] : crew, n, 22);
+      burst((r.left + r.width / 2) * k, (r.top + r.height / 2) * k, typeof crew === 'number' ? crewColor(crew) : crew, n, 22);
     },
-    shout: function (text, flag, crew) { if (shouts.length < 14) shouts.push({ text: text, flag: flag, crew: crew, x: lobby ? rnd(44, W - 24) : rnd(14, W - 22), y: H - 11, age: 0 }); },
+    shout: function (text, logo, crew, typed) {
+      var lane = 0; // each message takes the lowest free row, so they never cover each other
+      while (shouts.some(function (q) { return q.lane === lane; })) lane++;
+      if (lane < 7) shouts.push({ text: text, logo: logo, crew: crew, stay: typed ? 5 : 2.6, x: lobby ? rnd(44, W - 24) : rnd(14, W - 22), y: H - 7 - lane * 4.6, lane: lane, age: 0 });
+    },
     storm: function () { storm = 4.5; },
     party: function (crew) { party = 9; partyCrew = crew; }
   };

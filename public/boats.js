@@ -223,7 +223,7 @@ var Boats = (function () {
     list: list,
     byId: byId,
     groups: [['cool', 'Cool'], ['weird', 'Weird'], ['festive', 'Festive'], ['gross', 'Gross']],
-    defaults: ['classic', 'sub', 'longship', 'serpent'],
+    defaults: ['classic', 'sub', 'longship', 'serpent', 'bath', 'gift'],
     draw: function (ctx, id, colour, t) { g = ctx; g.save(); (byId[id] || list[0]).draw(colour, t); g.restore(); },
     // Every boat flies its crew's colours, so two crews can pick the same one and still be told apart.
     pennant: function (ctx, colour, t) {

@@ -32,12 +32,14 @@ setInterval(function () {
 }, 4 * 60 * 1000);
 
 function person(p) {
-  return '<div class="person' + (p.on ? '' : ' off') + '">' + flagSvg(p.flag) + '<span>' + esc(p.name) + '</span>' +
+  return '<div class="person' + (p.on ? '' : ' off') + '">' + logoSvg(p.logo) + '<span>' + esc(p.name) + '</span>' +
     (p.host ? '<i>host</i>' : '') + (p.wants ? '<i>wants to be keeper</i>' : '') + '</div>';
 }
 
 function render() {
   var lobby = S.phase === 'lobby';
+  setLooks(S.looks);
+  document.body.className = 'crews' + S.crewNames.length;
   $('lobby').hidden = !lobby;
   $('game').hidden = lobby;
   Scene.update(S);
@@ -52,10 +54,11 @@ function renderLobby() {
   boardGame = -1;
   var html = S.crewNames.map(function (name, c) {
     var crew = S.players.filter(function (p) { return p.crew === c; });
-    return '<div class="crewbox c' + c + (crew.length > 8 ? ' many' : '') + '"><h2>' + crewMark(c) + name + '</h2><p class="ship">' + Boats.byId[S.boats[c]].name + '</p>' + crew.map(person).join('') + '</div>';
+    return '<div class="crewbox c' + c + (crew.length > 8 || S.crewNames.length > 4 ? ' many' : '') + '"><h2>' + crewMark(c) + name + '</h2><p class="ship">' + Boats.byId[S.boats[c]].name + '</p>' + crew.map(person).join('') + '</div>';
   }).join('');
   if (html !== rosterHtml) { $('crewlists').innerHTML = html; rosterHtml = html; }
   $('crewlists').className = 'n' + S.crewNames.length;
+  renderSetup();
   var away = S.players.filter(function (p) { return !p.on; }).map(function (p) { return p.name; });
   var host = S.players.filter(function (p) { return p.host; })[0];
   var short = S.crewNames.some(function (_, c) { return S.players.filter(function (p) { return p.crew === c; }).length < 2; });
@@ -63,6 +66,8 @@ function renderLobby() {
     S.players.length + ' of ' + S.max + ' aboard. ' + (short ? 'Each crew needs at least 2 players.' : host.name + ' can start the game.') +
     (away.length ? ' Phone asleep: ' + away.slice(0, 3).join(', ') + (away.length > 3 ? ' and ' + (away.length - 3) + ' more' : '') + '.' : '');
 }
+
+function renderSetup() { $('setup').innerHTML = 'Theme: <b>' + esc(S.theme) + '</b> &nbsp; Board: <b>' + S.settings.board[0] + ' × ' + S.settings.board[1] + '</b>'; }
 
 function renderGame() {
   var over = S.phase === 'over', act = over ? S.winner : S.turn, i;
@@ -85,9 +90,9 @@ function renderGame() {
 
   $('game').classList.toggle('catchup', S.phase === 'guess' && S.signal.catchup);
   if (boardGame !== S.gameNo || tileEls.length !== S.tiles.length) buildBoard();
-  var flags = {};
-  S.players.forEach(function (p) { flags[p.id] = p.flag; });
-  for (i = 0; i < S.tiles.length; i++) paintTile(i, flags, over);
+  var logos = {};
+  S.players.forEach(function (p) { logos[p.id] = p.logo; });
+  for (i = 0; i < S.tiles.length; i++) paintTile(i, logos, over);
 
   clockEnd = S.timeLeft === null ? 0 : Date.now() + S.timeLeft;
   tick();
@@ -97,7 +102,7 @@ function renderGame() {
     else if (S.flareArmed) h = 'Flare ready. Agree on a word to light up.';
     else if (S.signal.catchup) h = 'Pick a word you missed on an earlier turn, or skip.';
     else h = 'Tap a word on your phone. More than half of the ' + S.crewNames[S.turn] + ' must agree.';
-    h = '<span>' + h + '</span>' + (S.passPins.length ? '<span>&nbsp; Done:</span>' + S.passPins.map(function (id) { return flagSvg(flags[id] || '001'); }).join('') : '');
+    h = '<span>' + h + '</span>' + (S.passPins.length ? '<span>&nbsp; Done:</span>' + S.passPins.map(function (id) { return logoSvg(logos[id]); }).join('') : '');
   } else if (over) h = 'The host can start the next game from their phone.';
   $('hint').innerHTML = h;
   var lastLog = S.log[S.log.length - 1];
@@ -107,32 +112,42 @@ function renderGame() {
 function buildBoard() {
   var b = $('board');
   b.innerHTML = '';
-  b.className = 'cols' + S.cols;
+  b.className = S.tiles.length > 30 ? 'dense' : '';
+  var rows = Math.ceil(S.tiles.length / S.cols), gap = S.tiles.length > 30 ? 0.5 : 0.8;
+  var tileW = (95.2 - gap * (S.cols - 1)) / S.cols - 1.4, tileH = (36 - gap * (rows - 1)) / rows;
+  b.style.gridGap = gap + 'rem';
   b.style.gridTemplateColumns = 'repeat(' + S.cols + ', minmax(0, 1fr))';
   b.style.gridAutoRows = '1fr';
   tileEls = S.tiles.map(function (t) {
     var d = document.createElement('div');
     d.innerHTML = '<span></span><div class="extra"></div>';
     d.firstChild.textContent = t.w;
+    // As big as the tile allows: the longest single word sets the width, the number of words sets the height.
+    var parts = t.w.split(/[ -]/), longest = Math.max.apply(null, parts.map(function (x) { return x.length; }));
+    var oneLine = Math.min(3.2, tileH * 0.42, tileW / (t.w.length * 0.5));
+    var stacked = parts.length > 1 ? Math.min(3.2, tileH * 0.8 / parts.length, tileW / (longest * 0.5)) : 0;
+    d.style.fontSize = Math.max(oneLine, stacked) + 'rem';
+    if (stacked <= oneLine) d.firstChild.style.whiteSpace = 'nowrap';
     b.appendChild(d);
     return { el: d, extra: d.lastChild, html: '' };
   });
   pinWas = {};
   scoreWas = [];
+  var pace = Math.min(45, 1300 / S.tiles.length);
   if (S.phase === 'signal') tileEls.forEach(function (T, i) { // deal the words in, then let go so later animations can run
-    T.dealing = true; T.el.style.animationDelay = i * 45 + 'ms';
-    setTimeout(function () { T.dealing = false; T.el.style.animationDelay = ''; T.el.className = T.el.className.replace(' deal', ''); }, i * 45 + 600);
+    T.dealing = true; T.el.style.animationDelay = i * pace + 'ms';
+    setTimeout(function () { T.dealing = false; T.el.style.animationDelay = ''; T.el.className = T.el.className.replace(' deal', ''); }, i * pace + 600);
   });
   boardGame = S.gameNo;
 }
 
-function paintTile(i, flags, over) {
+function paintTile(i, logos, over) {
   var t = S.tiles[i], T = tileEls[i], locking = S.lock && S.lock.target === i;
-  var cls = 'tile' + (t.w.length > 9 ? ' long' : '') + (t.up ? ' up ' + kindClass(t.k) : over ? ' ghost ' + kindClass(t.k) : '') + (locking ? ' locking' : '') + (T.dealing && !over ? ' deal' : '');
+  var cls = 'tile' + (t.up ? ' up ' + kindClass(t.k) : over ? ' ghost ' + kindClass(t.k) : '') + (locking ? ' locking' : '') + (T.dealing && !over ? ' deal' : '');
   if (T.el.className !== cls) T.el.className = cls;
   var html = t.up || over ? kindMark(t.k) : '';
   if (!t.up && !over) {
-    if (t.pins.length) html += '<div class="pins">' + t.pins.slice(0, 5).map(function (id) { return flagSvg(flags[id] || '001').replace('class="flag"', 'class="flag' + (pinWas[id] === i ? '' : ' new') + '"'); }).join('') + '</div>';
+    if (t.pins.length) html += '<div class="pins">' + t.pins.slice(0, 5).map(function (id) { return logoSvg(logos[id]).replace('class="logo"', 'class="logo' + (pinWas[id] === i ? '' : ' new') + '"'); }).join('') + '</div>';
     if (t.mark) html += '<div class="flared c' + t.mark.crew + '"><span>' + (t.mark.ok ? 'YES, ' : 'NOT ') + S.crewNames[t.mark.crew].toUpperCase() + '</span></div>';
   }
   if (html.replace(/ new"/g, '"') !== T.html) { T.extra.innerHTML = html; T.html = html.replace(/ new"/g, '"'); if (t.pins.some(function (id) { return pinWas[id] !== i; }) && !over) Sound.play('pop'); }
@@ -194,12 +209,12 @@ function onEvent(e) {
   }
   if (e.type === 'boat') { Sound.play(e.group); return; }
   Sound.play(e.type);
-  if (e.type === 'shout') { Scene.shout(e.text, e.flag, e.crew); return; }
+  if (e.type === 'shout') { Scene.shout(e.text, e.logo, e.crew, e.typed); return; }
   if (e.type === 'flare' && tileEls[e.i]) Scene.burstAt(tileEls[e.i].el, e.ok ? e.crew : '#FFFFFF', 70);
   if (e.type === 'signal') say(e.word.toLowerCase() + ', ' + (e.n || 'zero. Unlimited') + '.');
   if (e.type === 'catchup') { splash(e.crew, 'CATCH-UP', 'One try at a word missed from: ' + e.missed.slice(-3).map(function (m) { return m.word + ' ' + m.n; }).join(', ')); say('All found! Catch-up guess.'); }
   if (e.type === 'start') say('All aboard! ' + name + ' go first.');
-  if (e.type === 'start') splash(e.crew, name.toUpperCase(), 'have the first signal');
+  if (e.type === 'start') splash(e.crew, name.toUpperCase(), 'go first. Theme: ' + e.theme);
   if (e.type === 'signal') splash(e.crew, e.word + ' ' + e.n, 'Signal to the ' + name);
   if (e.type === 'win') {
     Scene.party(e.crew);
@@ -216,7 +231,7 @@ var RULES = [
   ['Crew', 'Talk it over, then tap a word on your phone. When more than half of you agree, it locks in after three seconds.'],
   ['What you find', 'One of yours? Keep going, up to the number in the signal. Fog or a rival word ends your turn.'],
   ['Catching up', 'Missed a word on an earlier turn? Find everything in your new signal, and you get one separate catch-up guess to go back for it.'],
-  ['The maelstrom', 'One word hides a maelstrom. Touch it and your crew is sunk.'],
+  ['The maelstrom', 'A maelstrom hides behind one word, or two on a big board. Touch it and your crew is sunk.'],
   ['The flare', 'Once per game, fire a flare instead of guessing. It tells everyone whether a word is yours without turning it over.'],
   ['To win', 'Find all of your words first. Good luck out there.']
 ];

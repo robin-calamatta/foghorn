@@ -32,7 +32,7 @@
   <h1>FOGHORN</h1>
   <p class="tag">Joining room <b id="joincode"></b></p>
   <label>Your name<input id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
-  <div class="flagpick"><span id="flag"></span><button type="button" id="reroll">Change flag</button></div>
+  <div><p class="lbl">Pick your logo</p><div class="picker" id="joinpicker"></div></div>
   <button class="main">Join</button>
   <button type="button" id="backhome">Back</button>
 </form>
@@ -40,9 +40,10 @@
   <header><div id="top"></div><button type="button" id="menubtn">Menu</button></header>
   <section id="lobby">
     <div id="crews"></div>
+    <div class="two"><button type="button" id="openlook">Crew name and colour</button><button type="button" id="openlogo">Change my logo</button></div>
     <label class="check"><input type="checkbox" id="want"><span>I want to be keeper (the clue-giver)</span></label>
     <div id="boats"><h3>Vote for your crew's boat</h3><div class="seg" id="boattabs"></div><div id="boatgrid"></div></div>
-    <button type="button" id="myflag">Change flag</button>
+
   </section>
   <section id="game">
     <p id="status"></p>
@@ -55,6 +56,7 @@
     <button type="button" id="take" class="main" hidden>Your keeper has left. Take over</button>
     <div id="actions"><button type="button" id="flare">Flare</button><button type="button" id="pass">End turn</button></div>
   </section>
+  <form id="say"><input id="saytext" placeholder="Say something on the TV" aria-label="Say something on the TV" autocomplete="off"><button>Send</button><output id="sayleft"></output></form>
   <div id="shouts" aria-label="Shout to the TV"></div>
   <button type="button" id="start" class="main" hidden>Start game</button>
   <button type="button" id="tolobby" hidden>Back to lobby</button>
@@ -63,17 +65,39 @@
     <div id="hostlobby">
       <div class="row"><span>Crews</span><div class="seg" id="s-crews"></div></div>
       <div class="row"><span>Turn timer</span><div class="seg" id="s-timer"></div></div>
-      <div class="row"><span>Words</span><div class="seg" id="s-pack"></div></div>
-      <div id="customrow" hidden><textarea id="custom" rows="4" placeholder="Your words, separated by commas or new lines" aria-label="Your words"></textarea><button type="button" id="savecustom">Save words</button> <span id="customcount"></span></div>
+      <button type="button" class="wide" id="opensetup">Theme and board size</button>
       <label class="check"><input type="checkbox" id="s-flare"><span>One flare per crew</span></label>
       <label class="check"><input type="checkbox" id="s-catchup"><span>Catch-up guess for words missed earlier</span></label>
     </div>
     <label class="check"><input type="checkbox" id="s-music"><span>Music on the TV</span></label>
+    <label class="check"><input type="checkbox" id="s-typed"><span>Players can type messages to the TV</span></label>
     <label class="check"><input type="checkbox" id="s-voice"><span>Announcer voice on the TV</span></label>
     <div class="btns"><button type="button" id="h-rules">Read rules on TV</button><button type="button" id="h-shuffle">Shuffle crews</button><button type="button" id="h-skip">Skip this turn</button></div>
     <div id="kicks"></div>
   </details>
 </main>
+<dialog id="setup" aria-label="Set up the game">
+  <h2>Set up the game</h2>
+  <p class="lbl">Theme <small>Pick one, or mix a few</small></p>
+  <div class="seg" id="themes"></div>
+  <div id="customrow" hidden><textarea id="custom" rows="4" placeholder="Your words, separated by commas or new lines" aria-label="Your words"></textarea><button type="button" id="savecustom">Save words</button> <span id="customcount"></span></div>
+  <p class="lbl">Board size <small>Across × down</small></p>
+  <div class="seg" id="sizes"></div>
+  <div class="steps"><div class="num"><button type="button" data-d="c-" aria-label="Fewer across">−</button><output id="bc"></output><button type="button" data-d="c+" aria-label="More across">+</button></div><b>×</b><div class="num"><button type="button" data-d="r-" aria-label="Fewer down">−</button><output id="br"></output><button type="button" data-d="r+" aria-label="More down">+</button></div></div>
+  <p class="tag" id="sizenote"></p>
+  <div class="foot"><button type="button" class="main" id="go">Set sail</button><button type="button" class="wide close">Not yet</button></div>
+</dialog>
+<dialog id="look" aria-label="Crew name and colour">
+  <h2>Your crew</h2>
+  <p class="lbl">Colour</p><div class="swatches" id="lookcolors"></div>
+  <p class="lbl">Name</p><div id="looknames"></div>
+  <button type="button" class="main close">Done</button>
+</dialog>
+<dialog id="logodlg" aria-label="Change my logo">
+  <h2>Your logo</h2>
+  <div class="picker" id="mypicker"></div>
+  <button type="button" class="main close">Done</button>
+</dialog>
 <dialog id="menu" aria-label="Menu">
   <h2>Menu</h2>
   <p class="tag">Room <b id="menucode"></b></p>
@@ -97,6 +121,7 @@
     <li>Once per game, a <b>flare</b> tells you if a word is yours without turning it over.</li>
     <li>Touch the <b>maelstrom</b> and your crew is sunk. Find all your words first to win.</li>
   </ol>
+  <p class="credit">Logos from game-icons.net by Lorc, Delapouite and contributors, CC BY 3.0.</p>
   <button type="button" class="main close">Got it</button>
 </dialog>
 <dialog id="install" aria-label="Install the app">
@@ -106,6 +131,7 @@
 </dialog>
 <div id="waves" aria-hidden="true"><i></i><i></i></div>
 <div id="toast" role="status"></div>
+<script src="/icons.js"></script>
 <script src="/shared.js"></script>
 <script src="/boats.js"></script>
 <script src="/play.js"></script>

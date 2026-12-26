@@ -165,7 +165,7 @@ async function api(req, res, route) {
   if (route === '/api/check') return json(res, 200, { ok: true, known: !!entry.room.byToken(body.token) });
   if (route === '/api/join') {
     const known = entry.room.byToken(body.token);
-    const p = known || entry.room.join(body.name, body.flag);
+    const p = known || entry.room.join(body.name, body.logo);
     return json(res, 200, { token: p.token });
   }
   if (route === '/api/act') {

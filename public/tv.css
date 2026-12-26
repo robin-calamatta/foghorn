@@ -24,14 +24,14 @@ h1 { font: 400 6.3rem/1 Stencil, Barlow, sans-serif; color: #fff; white-space: n
 .crewbox .mark { width: 3rem; margin-right: .8rem; }
 .crewbox .ship { color: var(--mist); font-size: 1.7rem; line-height: 1; margin: -.4rem 0 .7rem; white-space: nowrap; }
 .person { display: flex; align-items: center; font-size: 2.1rem; line-height: 1; padding: .42rem 0; animation: arrive .4s ease-out; white-space: nowrap; }
-.person .flag { width: 3rem; margin-right: .9rem; flex: none; }
+.person .logo { width: 3rem; margin-right: .9rem; flex: none; }
 .person i { font-style: normal; color: var(--mist); font-size: 1.6rem; margin-left: .7rem; }
 .person.off { opacity: .4; }
 .many .person { width: 50%; float: left; font-size: 1.8rem; }
-.many .person .flag { width: 2.3rem; margin-right: .6rem; }
+.many .person .logo { width: 2.3rem; margin-right: .6rem; }
 .many .person i { font-size: 1.3rem; }
 .person span { overflow: hidden; text-overflow: ellipsis; }
-.n4 .person { font-size: 1.8rem; } .n4 .person .flag { width: 2.4rem; margin-right: .6rem; } .n4 .person i { font-size: 1.3rem; margin-left: .4rem; }
+.n4 .person { font-size: 1.8rem; } .n4 .person .logo { width: 2.4rem; margin-right: .6rem; } .n4 .person i { font-size: 1.3rem; margin-left: .4rem; }
 .n4 .crewbox { padding: 1rem 1.3rem; } .n4 .crewbox h2 { margin-bottom: .5rem; font-size: 2.6rem; }
 @keyframes arrive { from { transform: translateX(-2rem); opacity: 0; } }
 #lobbymsg { padding-top: 1rem; font-size: 2.2rem; color: #fff; }
@@ -51,7 +51,7 @@ header { display: flex; align-items: center; justify-content: space-between; hei
 #clock.low { color: var(--c2); }
 #board { flex: 1; min-height: 0; display: grid; grid-gap: .8rem; margin: .8rem 0 7.6rem; perspective: 90rem; }
 .tile { position: relative; background: var(--fog); color: var(--ink); border-radius: .6rem; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 3rem; line-height: 1; text-align: center; min-width: 0; overflow: hidden; border: .35rem solid transparent; }
-.tile.long { font-size: 2.4rem; } .cols7 .tile { font-size: 2.6rem; } .cols7 .tile.long { font-size: 2rem; }
+
 .tile .mark { position: absolute; right: .5rem; top: .4rem; width: 2.3rem; }
 .tile.deal { animation: deal .55s cubic-bezier(.2,1.3,.4,1) both; }
 .tile.up { animation: turn .8s cubic-bezier(.2,1.2,.4,1); }
@@ -84,19 +84,19 @@ h1 span { display: inline-block; animation: bob 2.6s ease-in-out infinite; }
 .quake { animation: quake .5s ease-in-out 2; }
 .score.bump { animation: bump .6s ease-out; }
 .score.turn .mark { animation: bob 1s ease-in-out infinite; }
-.pins .flag.new { animation: pop .3s ease-out; }
+.pins .logo.new { animation: pop .3s ease-out; }
 #status.enter { animation: drop .45s ease-out; }
 #clock.low { animation: throb .5s ease-in-out infinite alternate; }
 .qrbox { animation: glow 2.4s ease-in-out infinite alternate; }
 @keyframes glow { to { box-shadow: 0 0 0 1rem rgba(246, 201, 69, .3); } }
 .crewbox .mark { animation: bob 2s ease-in-out infinite; }
 .pins { position: absolute; left: .5rem; top: .5rem; display: flex; }
-.pins .flag { width: 2.3rem; margin-right: .25rem; border: .1rem solid var(--ink); }
+.pins .logo { width: 2.3rem; margin-right: .25rem; border: .1rem solid var(--ink); }
 .flared { position: absolute; bottom: .5rem; left: 0; width: 100%; font-size: 1.5rem; font-weight: 700; }
 .flared span { background: var(--ink); color: var(--crew); padding: .1rem .6rem; border-radius: .3rem; }
 footer { display: flex; align-items: center; height: 2.6rem; flex: none; font-size: 1.8rem; color: var(--mist); white-space: nowrap; }
 #hint { flex: 1; color: #fff; display: flex; align-items: center; }
-#hint .flag { width: 2.2rem; margin-left: .5rem; }
+#hint .logo { width: 2.2rem; margin-left: .5rem; }
 #log { margin: 0 2.4rem; }
 #late b { color: #fff; letter-spacing: .15rem; }
 
@@ -116,3 +116,15 @@ footer { display: flex; align-items: center; height: 2.6rem; flex: none; font-si
 /* catch-up guess: dashed board, so it never looks like part of the normal count */
 .catchup .tile:not(.up) { border: .35rem dashed var(--act); }
 .catchup .tile.locking { border-style: solid; }
+
+#setup { font-size: 1.9rem; color: var(--mist); padding-top: .3rem; } #setup b { color: #fff; }
+.person .logo, #hint .logo { flex: none; }
+.pins .logo { border: 0; }
+#crewlists.n5, #crewlists.n6 { grid-template-columns: repeat(3, 1fr); grid-gap: 1rem; }
+.n5 .crewbox, .n6 .crewbox { padding: .8rem 1rem; } .n5 .crewbox h2, .n6 .crewbox h2 { font-size: 2.2rem; margin-bottom: .5rem; }
+.n5 .person, .n6 .person { font-size: 1.6rem; padding: .28rem 0; }
+.crews5 .score, .crews6 .score { font-size: 2.7rem; padding: .4rem .7rem; margin-right: .5rem; } .crews5 .score .mark, .crews6 .score .mark { width: 2.2rem; margin-right: .4rem; }
+.crews5 #status b, .crews6 #status b { font-size: 3.6rem; }
+.dense .tile { border-width: .25rem; border-radius: .4rem; } .dense .tile .mark { width: 1.6rem; right: .3rem; top: .25rem; } .dense .pins { left: .25rem; top: .25rem; } .dense .pins .logo { width: 1.5rem; margin-right: .1rem; }
+.dense .flared { font-size: 1.1rem; bottom: .2rem; } .dense .fill { height: .5rem; }
+.n5 .person i, .n6 .person i { display: none; }

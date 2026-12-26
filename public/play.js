@@ -1,12 +1,26 @@
 // Phone controller.
 const $ = (id) => document.getElementById(id);
 let S = null, room = '', token = '', stream = null, num = 2, lastTurnKey = '', toastTimer;
-let flag = store('foghorn_flag') || randomFlag();
+let logo = store('foghorn_logo') || '';
 
-function randomFlag() {
-  const a = Math.floor(Math.random() * 6);
-  const b = (a + 1 + Math.floor(Math.random() * 5)) % 6;
-  return `${Math.floor(Math.random() * 8)}${a}${b}`;
+// Icon grid plus background colours. Calls back with a code like "cat.3".
+function picker(id, value, onPick) {
+  const el = $(id);
+  let [icon, color] = value ? value.split('.') : ['', '0'];
+  const draw = () => {
+    const grid = el.querySelector('.icons'), top = grid ? grid.scrollTop : 0;
+    el.innerHTML = `<div class="icons">${Looks.logos.map((x) => `<button type="button" data-icon="${x}" aria-label="${x.replace(/-/g, ' ')}" class="${x === icon ? 'on' : ''}">${logoSvg(x + '.' + color)}</button>`).join('')}</div>` +
+      `<div class="swatches">${Looks.colors.map(([n, hex], i) => `<button type="button" data-color="${i}" aria-label="${n}" style="background:${hex}" class="${String(i) === color ? 'on' : ''}"></button>`).join('')}</div>`;
+    el.querySelector('.icons').scrollTop = top;
+  };
+  draw();
+  el.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.icon) icon = b.dataset.icon; else color = b.dataset.color;
+    draw();
+    if (icon) onPick(`${icon}.${color}`);
+  };
 }
 function toast(msg) {
   $('toast').textContent = msg;
@@ -43,8 +57,7 @@ function enterRoom(code) {
   room = code.trim().toUpperCase();
   token = store('foghorn_' + room) || '';
   $('home').hidden = true;
-  $('home').hidden = true;
-if (token) resume(); else if (room) showJoin(); else showHome();
+  if (token) resume(); else showJoin();
 }
 $('nearby').onclick = (e) => { const b = e.target.closest('button'); if (b) enterRoom(b.dataset.code); };
 $('codeform').onsubmit = async (e) => {
@@ -64,16 +77,17 @@ function showJoin(msg) {
   $('lost').hidden = true;
   $('join').hidden = false;
   $('joincode').textContent = room;
-  $('flag').innerHTML = flagSvg(flag);
+  picker('joinpicker', logo, (code) => { logo = code; });
   $('name').value = store('foghorn_name') || '';
   if (msg) toast(msg);
 }
-$('reroll').onclick = () => { flag = randomFlag(); $('flag').innerHTML = flagSvg(flag); };
 $('join').onsubmit = async (e) => {
   e.preventDefault();
   const code = room;
+  if (!$('name').value.trim()) { toast('Enter a name first.'); return; }
+  if (!logo) { toast('Pick a logo first.'); return; }
   try {
-    const r = await post('/api/join', { room: code, name: $('name').value, flag });
+    const r = await post('/api/join', { room: code, name: $('name').value, logo });
     if (r.error) {
       if (r.status === 404) showHome(r.error); else toast(r.error);
       return;
@@ -81,7 +95,7 @@ $('join').onsubmit = async (e) => {
     room = code;
     token = r.token;
     store('foghorn_name', $('name').value.trim());
-    store('foghorn_flag', flag);
+    store('foghorn_logo', logo);
     store('foghorn_' + room, token);
     history.replaceState(null, '', '/j/' + room);
     open();
@@ -115,13 +129,17 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && to
 
 // ---------- drawing ----------
 function render() {
+  setLooks(S.looks);
   const you = S.you, lobby = S.phase === 'lobby', me = S.players.find((p) => p.id === you.id);
   document.documentElement.style.setProperty('--me', `var(--c${you.crew})`);
   const playing = S.phase === 'signal' || S.phase === 'guess';
   $('shouts').hidden = playing && you.keeper;
+  $('say').hidden = !S.settings.typed || (playing && you.keeper);
+  $('saytext').maxLength = S.typedMax;
+  if ($('look').open) renderLook(you);
   if (!$('shouts').children.length) $('shouts').innerHTML = S.shouts.map((t, i) => `<button type="button" data-n="${i}">${t}</button>`).join('');
   $('app').classList.toggle('myturn', playing && you.crew === S.turn && you.keeper === (S.phase === 'signal'));
-  $('top').innerHTML = flagSvg(me.flag) + `<span class="who">${esc(me.name)} <span class="role c${you.crew}">${S.crewNames[you.crew]}${playing && you.keeper ? ', keeper' : ''}</span></span>` +
+  $('top').innerHTML = logoSvg(me.logo) + `<span class="who">${esc(me.name)} <span class="role c${you.crew}">${S.crewNames[you.crew]}${playing && you.keeper ? ', keeper' : ''}</span></span>` +
     (lobby ? '' : S.crews.map((c, i) => `<span class="sc c${i}${playing && i === S.turn ? ' turn' : ''}${c.sunk ? ' sunk' : ''}">${crewMark(i)}${c.left}</span>`).join(''));
   $('lobby').hidden = !lobby;
   $('game').hidden = lobby;
@@ -138,7 +156,6 @@ function renderLobby(me) {
   renderBoats(me);
 }
 // ---------- boat picker ----------
-const CREW_COLORS = ['#F6C945', '#5BB0FF', '#FF7A59', '#5FDB9A'];
 let boatTab = '', boatCanvases = [];
 function renderBoats(me) {
   if (!boatTab) showBoats(me.boat ? Boats.byId[me.boat].group : 'cool');
@@ -170,14 +187,29 @@ setInterval(() => {
     c.clearRect(0, 0, 230, 200);
     c.setTransform(30, 0, 0, 30, 115, 160 + Math.sin(t * 2 + i) * 3);
     c.rotate(Math.sin(t * 1.4 + i) * 0.05);
-    Boats.draw(c, id, CREW_COLORS[S.you.crew], t + i);
+    Boats.draw(c, id, crewColor(S.you.crew), t + i);
   });
 }, 66);
 
 $('crews').onclick = (e) => { const b = e.target.closest('button'); if (b) act('crew', { crew: Number(b.dataset.crew) }); };
 $('shouts').onclick = (e) => { const b = e.target.closest('button'); if (b) act('shout', { n: Number(b.dataset.n) }); };
 $('want').onchange = (e) => act('wantKeeper', { on: e.target.checked });
-$('myflag').onclick = () => { flag = randomFlag(); store('foghorn_flag', flag); act('flag', { flag }); };
+$('openlogo').onclick = () => {
+  picker('mypicker', S.players.find((p) => p.id === S.you.id).logo, (code) => { logo = code; store('foghorn_logo', code); act('logo', { logo: code }); });
+  $('logodlg').showModal();
+};
+function renderLook(you) {
+  const mine = S.looks[you.crew], taken = (key, i) => S.looks.some((l, c) => c !== you.crew && l[key] === i);
+  const top = $('looknames').scrollTop;
+  $('lookcolors').innerHTML = Looks.colors.map(([n, hex], i) => `<button type="button" data-i="${i}" aria-label="${n}" style="background:${hex}" class="${i === mine.color ? 'on' : ''}" ${taken('color', i) ? 'disabled' : ''}></button>`).join('');
+  $('looknames').innerHTML = Looks.teams.map(([n, icon], i) => `<button type="button" data-i="${i}" class="${i === mine.name ? 'on' : ''}" ${taken('name', i) ? 'disabled' : ''}>${iconSvg(icon, 'mark')}${n}</button>`).join('');
+  $('looknames').scrollTop = top;
+}
+$('openlook').onclick = () => { renderLook(S.you); $('look').showModal(); };
+$('lookcolors').onclick = (e) => { const b = e.target.closest('button'); if (b) act('look', { color: Number(b.dataset.i) }); };
+$('looknames').onclick = (e) => { const b = e.target.closest('button'); if (b) act('look', { name: Number(b.dataset.i) }); };
+$('say').onsubmit = (e) => { e.preventDefault(); act('say', { text: $('saytext').value }).then((ok) => { if (ok) { $('saytext').value = ''; $('sayleft').textContent = ''; } }); };
+$('saytext').oninput = () => { $('sayleft').textContent = $('saytext').value ? S.typedMax - $('saytext').value.length : ''; };
 
 let wasUp = '', wasPins = {};
 function renderGame(you) {
@@ -205,7 +237,7 @@ function renderGame(you) {
     if ((signalling || guessing) && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(150);
   }
 
-  const flags = Object.fromEntries(S.players.map((p) => [p.id, p.flag]));
+  const logos = Object.fromEntries(S.players.map((p) => [p.id, p.logo]));
   const chart = !over && you.keeper;
   $('board').style.setProperty('--cols', S.cols);
   $('board').className = S.phase === 'guess' && S.signal.catchup ? 'catchup' : '';
@@ -214,7 +246,7 @@ function renderGame(you) {
   $('board').innerHTML = S.tiles.map((t, i) => {
     const cls = ['tile', t.w.length > 8 && 'long', t.up && 'up', t.up && seen[i] === '0' && 'fresh', t.k !== null && kindClass(t.k), chart && 'chart',
       t.pins.includes(you.id) && 'mine', S.lock && S.lock.target === i && 'locking'].filter(Boolean).join(' ');
-    const pins = t.pins.length ? `<div class="pins">${t.pins.slice(0, 4).map((id) => flagSvg(flags[id] || '001').replace('"flag"', wasPins[id] === i ? '"flag"' : '"flag new"')).join('')}</div>` : '';
+    const pins = t.pins.length ? `<div class="pins">${t.pins.slice(0, 4).map((id) => logoSvg(logos[id]).replace('"logo"', wasPins[id] === i ? '"logo"' : '"logo new"')).join('')}</div>` : '';
     const mark = t.mark && !t.up && !over ? `<div class="fl c${t.mark.crew}">${t.mark.ok ? 'YES' : 'NOT'} ${S.crewNames[t.mark.crew]}</div>` : '';
     return `<button type="button" class="${cls}" data-i="${i}" ${guessing && !t.up ? '' : 'disabled'}><span>${esc(t.w)}</span>${t.k !== null ? kindMark(t.k) : ''}${pins}${mark}</button>`;
   }).join('');
@@ -248,7 +280,7 @@ function seg(id, key, options) {
   $(id).innerHTML = options.map(([v, label]) => `<button type="button" data-v="${v}" class="${String(S.settings[key]) === String(v) ? 'on' : ''}">${label}</button>`).join('');
   $(id).onclick = (e) => {
     const b = e.target.closest('button');
-    if (b) act('set', { [key]: key === 'pack' ? b.dataset.v : Number(b.dataset.v) });
+    if (b) act('set', { [key]: Number(b.dataset.v) });
   };
 }
 function renderHost(you, playing) {
@@ -263,11 +295,11 @@ function renderHost(you, playing) {
   $('hostlobby').hidden = playing;
   $('h-shuffle').hidden = playing;
   $('h-skip').hidden = !playing;
-  seg('s-crews', 'crews', [[2, '2'], [3, '3'], [4, '4']]);
+  seg('s-crews', 'crews', [2, 3, 4, 5, 6].map((n) => [n, n]));
   seg('s-timer', 'timer', [[0, 'Off'], [60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']]);
-  seg('s-pack', 'pack', S.packs.map((p) => [p.id, esc(p.label)]).concat([['custom', 'Your own']]));
-  $('customrow').hidden = S.settings.pack !== 'custom';
-  $('customcount').textContent = `${S.settings.customCount} saved. Everyday words fill any gaps.`;
+  renderSetup();
+  $('s-typed').checked = S.settings.typed;
+  $('customcount').textContent = `${S.settings.customCount} saved. General words fill any gaps.`;
   $('s-flare').checked = S.settings.flare;
   $('s-catchup').checked = S.settings.catchup;
   $('s-music').checked = S.settings.music;
@@ -277,9 +309,40 @@ function renderHost(you, playing) {
 $('s-flare').onchange = (e) => act('set', { flare: e.target.checked });
 $('s-catchup').onchange = (e) => act('set', { catchup: e.target.checked });
 $('s-music').onchange = (e) => act('set', { music: e.target.checked });
+$('s-typed').onchange = (e) => act('set', { typed: e.target.checked });
 $('s-voice').onchange = (e) => act('set', { voice: e.target.checked });
 $('savecustom').onclick = () => act('set', { custom: $('custom').value }).then((ok) => ok && toast('Words saved'));
-$('start').onclick = () => act('start');
+const SIZES = [[4, 4], [5, 5], [6, 5], [6, 6], [8, 5], [7, 7], [10, 5], [10, 6], [10, 8]];
+function renderSetup() {
+  const on = S.settings.packs, [c, r] = S.settings.board;
+  $('themes').innerHTML = [['random', 'Surprise me']].concat(S.packs.map((p) => [p.id, p.label]), [['custom', 'Your own words']])
+    .map(([id, label]) => `<button type="button" data-id="${id}" aria-pressed="${on.includes(id)}" class="${on.includes(id) ? 'on' : ''}">${esc(label)}</button>`).join('');
+  $('sizes').innerHTML = SIZES.map(([x, y]) => `<button type="button" data-c="${x}" data-r="${y}" class="${x === c && y === r ? 'on' : ''}" ${x * y < S.settings.minBoard ? 'disabled' : ''}>${x} × ${y}</button>`).join('');
+  $('bc').textContent = c;
+  $('br').textContent = r;
+  $('sizenote').textContent = `${S.players.length} players need at least ${S.settings.minBoard} words. This board has ${c * r}${c * r >= 42 ? ', two maelstroms' : ''}${c * r >= 48 ? '. A long game!' : ''}`;
+  $('customrow').hidden = !on.includes('custom');
+}
+$('themes').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const id = b.dataset.id, now = S.settings.packs.filter((x) => x !== 'random');
+  if (id === 'random') act('set', { packs: ['random'] });
+  else if (!now.includes(id)) act('set', { packs: now.length === 1 && now[0] === 'everyday' ? [id] : now.concat(id) }); // leaving General is one tap
+  else if (now.length > 1) act('set', { packs: now.filter((x) => x !== id) });
+  else act('set', { packs: ['everyday'] });
+};
+$('sizes').onclick = (e) => { const b = e.target.closest('button'); if (b) act('set', { board: [Number(b.dataset.c), Number(b.dataset.r)] }); };
+document.querySelector('.steps').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const [c, r] = S.settings.board, d = b.dataset.d[1] === '+' ? 1 : -1;
+  act('set', { board: b.dataset.d[0] === 'c' ? [c + d, r] : [c, r + d] });
+};
+const openSetup = () => { renderSetup(); $('setup').showModal(); };
+$('opensetup').onclick = openSetup;
+$('start').onclick = openSetup;
+$('go').onclick = () => act('start').then((ok) => { if (ok) $('setup').close(); });
 $('h-rules').onclick = () => act('rules');
 $('h-shuffle').onclick = () => act('shuffle');
 $('h-skip').onclick = () => act('skip');
@@ -358,7 +421,7 @@ setInterval(() => {
     const n = first + i, b = Boats.list[(((n * 7) % 24) + 24) % 24], x = 24 - (n * gap - fleetAt + 6) ;
     c.setTransform(36, 0, 0, 36, (x - 4) * 36, 205 + Math.sin(t * 2 + n) * 5);
     c.rotate(Math.sin(t * 1.3 + n) * 0.06);
-    const col = CREW_COLORS[((n % 4) + 4) % 4];
+    const col = Looks.colors[((n % 10) + 10) % 10][1];
     Boats.pennant(c, col, t);
     Boats.draw(c, b.id, col, t + n);
   }

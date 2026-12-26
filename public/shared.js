@@ -1,34 +1,20 @@
 // Used by both the TV and the phones. Kept to older JavaScript so smart-TV browsers can run it.
-var FLAG_COLORS = ['#F7D23E', '#2B6CD4', '#E5463A', '#F7F7F2', '#1B2328', '#2FA66A'];
+function iconSvg(id, cls) { return '<svg class="' + cls + '" viewBox="0 0 512 512" aria-hidden="true">' + Looks.icons[id] + '</svg>'; }
 
-function flagSvg(code) {
-  var pattern = Number(code.charAt(0));
-  var a = Number(code.charAt(1));
-  var b = Number(code.charAt(2));
-  if (a === b) b = (b + 1) % 6;
-  a = FLAG_COLORS[a];
-  b = FLAG_COLORS[b];
-  var shapes = [
-    '<path d="M15 0h15v22H15z"/>',
-    '<path d="M0 7.3h30v7.4H0z"/>',
-    '<path d="M0 0h15v11H0zM15 11h15v11H15z"/>',
-    '<circle cx="15" cy="11" r="6.5"/>',
-    '<path d="M0 0L30 22V0z"/>',
-    '<path d="M12 0h6v8h12v6H18v8h-6v-8H0V8h12z"/>',
-    '<path d="M8 6h14v10H8z"/>',
-    '<path d="M0 0L16 11 0 22z"/>'
-  ];
-  return '<svg class="flag" viewBox="0 0 30 22" aria-hidden="true"><path fill="' + a + '" d="M0 0h30v22H0z"/><g fill="' + b + '">' + shapes[pattern] + '</g></svg>';
+// A player's logo is an icon and a background colour, written like "cat.3".
+function logoSvg(code) {
+  var parts = String(code || 'crown.0').split('.'), icon = Looks.icons[parts[0]] || Looks.icons.crown, bg = (Looks.colors[parts[1]] || Looks.colors[0])[1];
+  return '<svg class="logo" viewBox="0 0 512 512" style="color:#10252C" aria-hidden="true"><rect width="512" height="512" rx="96" fill="' + bg + '"/><g transform="translate(46 46) scale(.82)">' + icon + '</g></svg>';
 }
 
-// Each crew has a shape as well as a colour, so the board reads for colour-blind players too.
-var CREW_MARKS = [
-  '<path d="M2 14c4-8 9-8 10-1 1-7 6-7 10 1-4-4-8-3-10 3-2-6-6-7-10-3z"/>',
-  '<path d="M3 5c5 0 8 2 9 6 1-4 4-6 9-6-1 6-4 8-7 8v7h-4v-7C7 13 4 11 3 5z"/>',
-  '<path d="M4 3l4 2-2 3 3 3h6l3-3-2-3 4-2 1 6-3 4 3 5-3 1-2-4H8l-2 4-3-1 3-5-3-4z"/>',
-  '<path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M4 7c4-5 8-3 8 5s4 10 8 5"/>'
-];
-function crewMark(c) { return '<svg class="mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + CREW_MARKS[c] + '</svg>'; }
+// Crews pick their own name and colour. The page's --c0, --c1 ... colours follow whatever they chose.
+var crewLooks = [];
+function setLooks(looks) {
+  crewLooks = looks;
+  looks.forEach(function (l, c) { document.documentElement.style.setProperty('--c' + c, Looks.colors[l.color][1]); });
+}
+function crewColor(c) { return Looks.colors[crewLooks[c] ? crewLooks[c].color : c % Looks.colors.length][1]; }
+function crewMark(c) { return iconSvg(Looks.teams[crewLooks[c].name][1], 'mark'); }
 var STORM_MARK = '<svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 12c1-2 4-1 4 2s-4 5-7 3-4-7-1-10 9-3 12 1 2 9 0 12"/></svg>';
 
 // "FROST 3, LAMP 2": the earlier signals a crew did not finish.
