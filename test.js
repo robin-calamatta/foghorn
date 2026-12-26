@@ -108,6 +108,15 @@ async function pick(r, target) { r.guessers(r.turn).forEach((p) => r.act(p, { ty
     const k = keeper(r), c = k.crew; r.act(k, { type: 'leave' }); const g = r.guessers(c)[0];
     r.act(g, { type: 'takeKeeper' }); assert(g.keeper); r.destroy();
   }
+  { // locked phones still count towards starting, and the keeper is someone who is awake
+    const r = new Room('TEST', () => {}); const ps = ['a', 'b', 'c', 'd'].map((n) => { const p = r.join(n, '012'); r.connect(p); return p; });
+    r.disconnect(ps[1]); r.disconnect(ps[2]); await wait(50);
+    assert(!ps[1].on && !ps[2].on);
+    r.act(ps[0], { type: 'start' }); assert.equal(r.phase, 'signal');
+    assert(r.players.filter((p) => p.keeper).every((p) => p.on));
+    r.act(ps[0], { type: 'lobby' }); r.act(ps[3], { type: 'leave' });
+    assert.throws(() => r.act(ps[0], { type: 'start' }), /have 1/); r.destroy();
+  }
   { // shouts: limited, and never from a keeper mid-game
     const { r } = setup(2, 2); const g = r.guessers(0)[0], n = r.seq;
     r.act(g, { type: 'shout', n: 0 }); r.act(g, { type: 'shout', n: 0 });

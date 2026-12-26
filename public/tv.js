@@ -56,11 +56,12 @@ function renderLobby() {
   }).join('');
   if (html !== rosterHtml) { $('crewlists').innerHTML = html; rosterHtml = html; }
   $('crewlists').className = 'n' + S.crewNames.length;
-  var on = S.players.filter(function (p) { return p.on; });
+  var away = S.players.filter(function (p) { return !p.on; }).map(function (p) { return p.name; });
   var host = S.players.filter(function (p) { return p.host; })[0];
-  var short = S.crewNames.some(function (_, c) { return on.filter(function (p) { return p.crew === c; }).length < 2; });
+  var short = S.crewNames.some(function (_, c) { return S.players.filter(function (p) { return p.crew === c; }).length < 2; });
   $('lobbymsg').textContent = !host ? 'First one in is the host.' :
-    S.players.length + ' of ' + S.max + ' aboard. ' + (short ? 'Each crew needs at least 2 players.' : host.name + ' can start the game.');
+    S.players.length + ' of ' + S.max + ' aboard. ' + (short ? 'Each crew needs at least 2 players.' : host.name + ' can start the game.') +
+    (away.length ? ' Phone asleep: ' + away.slice(0, 3).join(', ') + (away.length > 3 ? ' and ' + (away.length - 3) + ' more' : '') + '.' : '');
 }
 
 function renderGame() {

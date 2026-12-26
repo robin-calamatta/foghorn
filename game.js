@@ -190,7 +190,9 @@ class Room {
     need(!this.playing, 'A game is already running.');
     const n = this.settings.crews;
     for (let c = 0; c < n; c++) {
-      need(this.online(c).length >= 2, `Each crew needs at least 2 players. ${CREWS[c]} are short.`);
+      // Everyone who joined counts, even if their screen has locked: they come straight back when they wake it.
+      const count = this.inCrew(c).length;
+      need(count >= 2, `Each crew needs at least 2 players. ${CREWS[c]} have ${count}.`);
     }
     this.resetGame();
     const layout = LAYOUTS[n];
@@ -215,7 +217,7 @@ class Room {
   }
 
   pickKeeper(c) {
-    const crew = this.online(c);
+    const crew = this.online(c).length ? this.online(c) : this.inCrew(c); // prefer someone who is looking at their phone
     const wanting = crew.filter((p) => p.wantsKeeper);
     const pool = shuffle(wanting.length ? wanting : crew.slice()).sort((a, b) => a.timesKeeper - b.timesKeeper);
     this.inCrew(c).forEach((p) => { p.keeper = false; });
@@ -394,6 +396,7 @@ class Room {
 
   // ---------- actions from phones ----------
   act(p, a) {
+    if (!p.on) { p.on = true; if (!p.conns) this.markOffSoon(p); } // a tap proves they are here
     const host = () => need(p.id === this.hostId, 'Only the host can do that.');
     switch (a.type) {
       case 'crew': {
