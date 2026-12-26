@@ -78,14 +78,14 @@
 </main>
 <dialog id="setup" aria-label="Set up the game">
   <h2>Set up the game</h2>
-  <p class="lbl">Theme <small>Pick one, or mix a few</small></p>
-  <div class="seg" id="themes"></div>
-  <div id="customrow" hidden><textarea id="custom" rows="4" placeholder="Your words, separated by commas or new lines" aria-label="Your words"></textarea><button type="button" id="savecustom">Save words</button> <span id="customcount"></span></div>
   <p class="lbl">Board size <small>Across × down</small></p>
   <div class="seg" id="sizes"></div>
   <div class="steps"><div class="num"><button type="button" data-d="c-" aria-label="Fewer across">−</button><output id="bc"></output><button type="button" data-d="c+" aria-label="More across">+</button></div><b>×</b><div class="num"><button type="button" data-d="r-" aria-label="Fewer down">−</button><output id="br"></output><button type="button" data-d="r+" aria-label="More down">+</button></div></div>
   <p class="tag" id="sizenote"></p>
-  <div class="foot"><button type="button" class="main" id="go">Set sail</button><button type="button" class="wide close">Not yet</button></div>
+  <p class="lbl">Theme <small>Pick one, or mix a few</small></p>
+  <div class="seg" id="themes"></div>
+  <div id="customrow" hidden><textarea id="custom" rows="4" placeholder="Your words, separated by commas or new lines" aria-label="Your words"></textarea><button type="button" id="savecustom">Save words</button> <span id="customcount"></span></div>
+  <div class="foot"><button type="button" class="close">Not yet</button><button type="button" class="main" id="go">Set sail</button></div>
 </dialog>
 <dialog id="look" aria-label="Crew name and colour">
   <h2>Your crew</h2>

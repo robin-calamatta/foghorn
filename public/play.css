@@ -115,3 +115,4 @@ dialog h2 { color: #fff; font-size: 28px; margin-bottom: 8px; } dialog .tag { te
 .steps { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0 8px; } .steps .num button { min-height: 46px; } #setup .tag { text-align: center; margin: 0; }
 #say { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 16px; position: relative; } #saytext { font-size: 19px; padding-right: 44px; min-width: 0; } #sayleft { position: absolute; right: 92px; top: 15px; color: #45616A; font-size: 16px; } #say button { width: 76px; }
 .credit { font-size: 14px; color: var(--mist); margin-bottom: 12px; }
+#setup .foot { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
