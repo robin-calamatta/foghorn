@@ -1,6 +1,7 @@
 'use strict';
 process.env.LOCK_MS = '20';
 process.env.OFFLINE_GRACE_MS = '30';
+process.env.HOST_GRACE_MS = '150';
 const assert = require('assert');
 const { Room, FOG, STORM } = require('./game');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -154,6 +155,12 @@ async function pick(r, target) { r.guessers(r.turn).forEach((p) => r.act(p, { ty
     assert(r.players.filter((p) => p.keeper).every((p) => p.on));
     r.act(ps[0], { type: 'lobby' }); r.act(ps[3], { type: 'leave' });
     assert.throws(() => r.act(ps[0], { type: 'start' }), /have 1/); r.destroy();
+  }
+  { // the host keeps the role through a short sleep, and hands over after a long one
+    const r = new Room('TEST', () => {}); const [a, b] = ['a', 'b'].map((n) => { const p = r.join(n, 'cat.1'); r.connect(p); return p; });
+    r.disconnect(a); await wait(60); r.disconnect(b); r.connect(b); assert(!a.on); assert.equal(r.hostId, a.id);
+    r.connect(a); await wait(200); assert.equal(r.hostId, a.id);
+    r.disconnect(a); await wait(260); assert.equal(r.hostId, b.id); r.destroy();
   }
   { // shouts: limited, and never from a keeper mid-game
     const { r } = setup(2, 2); const g = r.guessers(0)[0], n = r.seq;

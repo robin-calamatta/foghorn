@@ -8,6 +8,7 @@ const Looks = require('./public/icons');
 const MAX_PLAYERS = 20;
 const LOCK_MS = Number(process.env.LOCK_MS) || 3000; // how long a majority must hold before a word flips
 const OFFLINE_GRACE_MS = Number(process.env.OFFLINE_GRACE_MS) || 5000; // phones that lock briefly stay "online"
+const HOST_GRACE_MS = Number(process.env.HOST_GRACE_MS) || 60000; // how long a host can be away before someone else takes over
 const TIMERS = [0, 60, 90, 120, 180];
 const MAX_CREWS = 6;
 const SAFE_SURPRISES = Object.keys(packs).filter((id) => id !== 'dark' && id !== 'kids');
@@ -191,7 +192,7 @@ class Room {
     p.conns++;
     clearTimeout(p.offTimer);
     if (!p.on) { p.on = true; this.checkLock(); }
-    if (!this.players.some((q) => q.id === this.hostId && q.on)) this.hostId = p.id;
+    this.passHost();
     this.changed();
   }
 
@@ -207,12 +208,22 @@ class Room {
       p.on = false;
       p.offAt = Date.now();
       if (p.id === this.hostId) {
-        const next = this.players.find((q) => q.on);
-        if (next) this.hostId = next.id;
+        clearTimeout(this.hostTimer);
+        this.hostTimer = setTimeout(() => { if (this.passHost()) this.changed(); }, HOST_GRACE_MS + 10);
       }
       this.checkLock();
       this.changed();
     }, OFFLINE_GRACE_MS);
+  }
+
+  // A locked phone keeps its host role for a while; a host who has really gone hands over to someone present.
+  passHost() {
+    const host = this.players.find((q) => q.id === this.hostId);
+    if (host && (host.on || Date.now() - host.offAt < HOST_GRACE_MS)) return false;
+    const next = this.players.find((q) => q.on);
+    if (!next) return false;
+    this.hostId = next.id;
+    return true;
   }
 
   remove(p) {
@@ -661,6 +672,7 @@ class Room {
   }
 
   destroy() {
+    clearTimeout(this.hostTimer);
     this.clearTimers();
     this.players.forEach((p) => clearTimeout(p.offTimer));
   }
