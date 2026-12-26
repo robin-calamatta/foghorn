@@ -105,7 +105,8 @@ async function pick(r, target) { r.guessers(r.turn).forEach((p) => r.act(p, { ty
   { // leaving: seat freed, host passed on, crew can replace its keeper
     const { r, host } = setup(2, 3); const n = r.players.length;
     r.act(host, { type: 'leave' }); assert.equal(r.players.length, n - 1); assert.notEqual(r.hostId, host.id); assert(r.hostId);
-    const k = keeper(r), c = k.crew; r.act(k, { type: 'leave' }); const g = r.guessers(c)[0];
+    const k = r.players.find((p) => p.keeper), c = k.crew; // the host may have been the other keeper
+    r.act(k, { type: 'leave' }); const g = r.guessers(c)[0];
     r.act(g, { type: 'takeKeeper' }); assert(g.keeper); r.destroy();
   }
   { // locked phones still count towards starting, and the keeper is someone who is awake
